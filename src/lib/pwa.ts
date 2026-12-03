@@ -10,3 +10,12 @@ export function useUpdateReady(): boolean {
 export function applyUpdate(): void {}
 
 export function applyThemeColor(_color: string): void {}
+
+// O convite para instalar só existe na web (ver `pwa.web.ts`).
+export type InstallInvite = 'ios' | 'prompt' | null;
+export function useInstallInvite(): InstallInvite {
+  return null;
+}
+export function closeInstallInvite(): void {}
+export function neverShowInstallInvite(): void {}
+export async function promptInstall(): Promise<void> {}

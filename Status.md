@@ -42,6 +42,7 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 5 | Esqueci a senha | `05 · Esqueci a senha` (63:531) | ✅ | ✅ `src/app/(auth)/esqueci-a-senha.tsx` |
 | 5b | Nova senha (link do e-mail) | `05b · Nova senha` (144:3042) | ✅ | ✅ `src/app/(auth)/nova-senha.tsx` |
 | — | PWA · Aviso de atualização | `PWA · Aviso de atualização` (147:3118) | ✅ | ✅ `UpdateBanner` + `src/lib/pwa.web.ts` |
+| — | PWA · Instalar o app (modal; iPhone e Android) | `PWA · Instalar o app` (191:3430) | ✅ | ✅ `src/components/pwa/install-invite.tsx` + `src/lib/pwa.web.ts` |
 | 6 | Início (vazio) | `06 · Início` (66:641) | ✅ | ✅ `src/app/(app)/inicio.tsx` |
 | 7 | Nova compra (folha) | `07 · Nova compra` (75:680) | ✅ | ✅ `src/components/compra/nova-compra-sheet.tsx` |
 | 8 | Compra: lista vazia | `08 · Compra` (82:876) | ✅ | ✅ `src/app/(app)/compra.tsx` |
@@ -156,7 +157,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 | Data | Decisão |
 |---|---|
 | 3/12 | **Plano da V2 aprovado** (8 etapas, cada uma Figma → aprovação → código → PR): 0 ajustes da plataforma · 1 compras na nuvem (Supabase fase B) · 2 Início com lista de compras + histórico · 3 montagem → no mercado, com categorias e sugestões · 4 fechamento com valor do caixa e gauge · 5 dashboard por categoria · 6 agenda, lembretes e push · 7 parceiros. Decisões: **ping automático diário** no Supabase (cron da Cloudflare) em vez do plano Pro; **várias compras em andamento** ao mesmo tempo; **categorias fixas do app**, cada uma com sugestões; gauge = **orçamento vs. caixa** (dentro do orçamento = 100%; acima cai na proporção); dashboard **por compra** (fechamento e histórico). Histórico e compra compartilhada deixam de estar fora do escopo. |
-| 3/12 | **Etapa 0 (código):** sem zoom ao tocar nos campos (`maximum-scale=1`; campos já em 16 px); folha sobe com o teclado e arrasta para fechar; Meu perfil entra pela direita (web: animação na tela; app: `slide_from_right` no Stack); Worker da Cloudflare (`worker/index.js`) consulta o Supabase todo dia às 06:17 UTC. Falta o convite para instalar o app (Figma primeiro). |
+| 3/12 | **Etapa 0 (código):** sem zoom ao tocar nos campos (`maximum-scale=1`; campos já em 16 px); folha sobe com o teclado e arrasta para fechar; Meu perfil entra pela direita (web: animação na tela; app: `slide_from_right` no Stack); Worker da Cloudflare (`worker/index.js`) consulta o Supabase todo dia às 06:17 UTC. Convite para instalar o app: **modal central** (pedido do designer, não folha), com o ícone do app no topo; iPhone mostra os passos do Safari, Android chama o instalador do Chrome. Só no navegador do celular, no Início, uma vez por abertura; "Agora não" não mostra mais. |
 | 14/10 | Expo + TypeScript; repositório público. |
 | 14/10 | Paleta = seção **Branding** do Figma (não as paletas do ChatGPT); escalas tonais geradas em OKLCH com as cores da marca fixas. |
 | 14/10 | Âmbar e vermelho para alertas de orçamento; laranja fica como cor de marca. |
@@ -206,7 +207,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 Plano da V2 (aprovado em 3/12; decisões na seção 6):
 
-1. **Etapa 0, ajustes da plataforma:** feitos no código (falta testar no iPhone: zoom, teclado na folha, arrastar, perfil). Falta o **convite para instalar o app** (folha no Safari com o passo a passo; some depois de instalado ou de "Agora não"): Figma → aprovação → código.
+1. **Etapa 0, ajustes da plataforma:** pronta no código. Falta testar no iPhone (zoom, teclado na folha, arrastar, perfil, convite de instalar) e conferir o ping do Supabase nos Logs da Cloudflare depois do deploy.
 2. **Etapa 1, compras na nuvem** (Supabase fase B, com fila offline).
 3. **Etapa 2, Início e histórico:** 3 compras mais recentes com selo (Agendada, Em andamento, Finalizada), "Ver histórico", segurar = Excluir / Usar como modelo.
 4. **Etapa 3, montar e comprar:** Montagem (categorias + sugestões) → No mercado (Pendentes / No carrinho; Concluir no fim de No carrinho).

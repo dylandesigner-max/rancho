@@ -78,3 +78,99 @@ export function applyThemeColor(color: string): void {
   });
   document.body.style.backgroundColor = color;
 }
+
+// ---------------------------------------------------------------------------
+// Convite para instalar o app (Figma: Prototype → PWA · Instalar o app).
+//
+// Só no navegador do celular, nunca no app já instalado. Aparece uma vez por abertura:
+// "Entendi", X ou tocar fora fecham e ele volta na próxima abertura; "Agora não" não
+// mostra mais neste aparelho. iPhone: passo a passo do Safari (o iOS não deixa o site
+// instalar sozinho). Android: botão que chama o instalador do Chrome.
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+
+/** Qual convite mostrar: passos do Safari, botão do instalador ou nenhum. */
+export type InstallInvite = 'ios' | 'prompt' | null;
+
+const NEVER_KEY = 'rancho/instalar/nao-mostrar';
+let installEvent: InstallPromptEvent | null = null;
+let closedThisOpening = false;
+const inviteListeners = new Set<() => void>();
+const notifyInvite = () => inviteListeners.forEach((l) => l());
+
+const readNever = () => {
+  try {
+    return localStorage.getItem(NEVER_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const saveNever = () => {
+  try {
+    localStorage.setItem(NEVER_KEY, '1');
+  } catch {
+    // Armazenamento bloqueado: some só nesta abertura.
+  }
+};
+
+if (typeof window !== 'undefined') {
+  // O Chrome avisa (uma vez, logo depois de abrir) que o site pode ser instalado.
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installEvent = event as InstallPromptEvent;
+    notifyInvite();
+  });
+  window.addEventListener('appinstalled', () => {
+    installEvent = null;
+    saveNever();
+    notifyInvite();
+  });
+}
+
+function currentInvite(): InstallInvite {
+  if (typeof window === 'undefined' || closedThisOpening || readNever()) return null;
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) return null;
+  // Só celular e tablet (dedo), não computador.
+  if (!window.matchMedia?.('(pointer: coarse)').matches) return null;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return 'ios';
+  return installEvent ? 'prompt' : null;
+}
+
+export function useInstallInvite(): InstallInvite {
+  return useSyncExternalStore(
+    (l) => {
+      inviteListeners.add(l);
+      return () => inviteListeners.delete(l);
+    },
+    currentInvite,
+    () => null,
+  );
+}
+
+/** "Entendi", X ou tocar fora: fecha e volta na próxima abertura. */
+export function closeInstallInvite(): void {
+  closedThisOpening = true;
+  notifyInvite();
+}
+
+/** "Agora não": não mostra mais neste aparelho. */
+export function neverShowInstallInvite(): void {
+  saveNever();
+  closeInstallInvite();
+}
+
+/** "Instalar o app" (Android): abre o instalador do navegador. */
+export async function promptInstall(): Promise<void> {
+  const event = installEvent;
+  closeInstallInvite();
+  if (!event) return;
+  installEvent = null;
+  await event.prompt().catch(() => {});
+}
