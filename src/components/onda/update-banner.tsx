@@ -8,20 +8,22 @@ import { radius, space, text, useOnda } from '@/theme/onda';
 type UpdateBannerProps = {
   onUpdate: () => void;
   onDismiss: () => void;
+  /** Espaço extra embaixo (ex.: altura da TabBar nas abas). */
+  offset?: number;
 };
 
 /**
  * UpdateBanner do Onda: aviso fixo no rodapé, 16 acima da área segura, por cima do
  * conteúdo. Fundo bg/inverse, ação "Atualizar" em pílula bg/brand, X para esconder.
  */
-export function UpdateBanner({ onUpdate, onDismiss }: UpdateBannerProps) {
+export function UpdateBanner({ onUpdate, onDismiss, offset = 0 }: UpdateBannerProps) {
   const { color } = useOnda();
   const insets = useSafeAreaInsets();
 
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.root, { backgroundColor: color.bg.inverse, bottom: insets.bottom + space.md }]}>
+      style={[styles.root, { backgroundColor: color.bg.inverse, bottom: insets.bottom + offset + space.md }]}>
       <RefreshCw color={color.text.inverse} size={20} />
       <Text style={[text.label.medium, styles.message, { color: color.text.inverse }]} numberOfLines={1}>
         Nova versão pronta

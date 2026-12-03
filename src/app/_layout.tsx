@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { UpdateBanner } from '@/components/onda';
+import { TAB_BAR_HEIGHT, UpdateBanner } from '@/components/onda';
 import { AnimatedSplash } from '@/components/splash/animated-splash';
 import { InstallInvite } from '@/components/pwa/install-invite';
 import { initAuth } from '@/lib/auth';
@@ -14,6 +14,9 @@ import { hydrateStore, useStoreHydrated } from '@/lib/store';
 import { useOnda, useOndaFonts } from '@/theme/onda';
 
 SplashScreen.preventAutoHideAsync();
+
+// Rotas com a barra de abas embaixo (src/app/(app)/(tabs)).
+const TAB_ROUTES = ['/inicio', '/agenda', '/historico', '/perfil'];
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useOndaFonts();
@@ -59,14 +62,16 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: color.bg.canvas },
-        }}>
-        {/* Meu perfil entra pela direita. Na web, a animação fica na própria tela (useSlideIn). */}
-        <Stack.Screen name="(app)/perfil" options={{ animation: 'slide_from_right' }} />
-      </Stack>
+        }}
+      />
       {/* Convite para instalar (só no navegador do celular): no Início, depois da splash. */}
       {splashDone && pathname === '/inicio' ? <InstallInvite /> : null}
       {updateReady && !updateDismissed && splashDone ? (
-        <UpdateBanner onUpdate={applyUpdate} onDismiss={() => setUpdateDismissed(true)} />
+        <UpdateBanner
+          onUpdate={applyUpdate}
+          onDismiss={() => setUpdateDismissed(true)}
+          offset={TAB_ROUTES.includes(pathname) ? TAB_BAR_HEIGHT : 0}
+        />
       ) : null}
       {!splashDone && <AnimatedSplash onFinish={finishSplash} />}
     </GestureHandlerRootView>

@@ -36,6 +36,8 @@ export type Purchase = {
   scheduledAt: number | null;
   /** Valor do caixa em centavos, informado ao concluir (etapa 4). */
   checkoutCents: number | null;
+  /** Lembretes da compra agendada, em minutos antes (2880, 1440, 60, 30). */
+  reminders: number[];
   finishedAt: number | null;
   items: Item[];
   createdAt: number;
@@ -59,8 +61,11 @@ type State = {
   appearance: Appearance;
   /** Última escolha na Nova compra (preferência deste aparelho). */
   buyingMode: BuyingMode;
+  /** Dados pessoais opcionais: aniversário ("dd/mm") e telefone (só dígitos). */
+  userBirthday: string | null;
+  userPhone: string | null;
   /** O que mudou no perfil e ainda falta enviar ao Supabase (ver profile.ts). */
-  pendingProfile: { name: boolean; photo: boolean };
+  pendingProfile: { name: boolean; photo: boolean; details: boolean };
   /** Compras da conta, da mais recente para a mais antiga. */
   purchases: Purchase[];
   /** Conta dona das compras guardadas aqui (id do Supabase). null = ainda de ninguém. */
@@ -76,9 +81,11 @@ const INITIAL: State = {
   userName: null,
   userEmail: null,
   photoUri: null,
+  userBirthday: null,
+  userPhone: null,
   appearance: 'system',
   buyingMode: 'plan',
-  pendingProfile: { name: false, photo: false },
+  pendingProfile: { name: false, photo: false, details: false },
   purchases: [],
   ownerId: null,
   dirty: {},
@@ -167,6 +174,14 @@ function parseItem(raw: Record<string, unknown>, index: number, now: number): It
   };
 }
 
+/** Minutos antes da compra em que o app lembra (Agenda). */
+export const REMINDER_OPTIONS = [2880, 1440, 60, 30] as const;
+
+export function parseReminders(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return REMINDER_OPTIONS.filter((m) => raw.includes(m));
+}
+
 function parsePurchase(raw: Record<string, unknown>, now: number): Purchase | null {
   if (typeof raw.name !== 'string' || !Number.isInteger(raw.budgetCents) || !Array.isArray(raw.items)) return null;
   const items = (raw.items as Record<string, unknown>[])
@@ -185,6 +200,7 @@ function parsePurchase(raw: Record<string, unknown>, now: number): Purchase | nu
     status,
     scheduledAt: intOrNull(raw.scheduledAt),
     checkoutCents: intOrNull(raw.checkoutCents),
+    reminders: parseReminders(raw.reminders),
     finishedAt: intOrNull(raw.finishedAt),
     items,
     createdAt,
@@ -199,10 +215,13 @@ function parseSaved(raw: string): Partial<State> {
   if (typeof saved.userName === 'string') next.userName = saved.userName;
   if (typeof saved.userEmail === 'string') next.userEmail = saved.userEmail;
   if (typeof saved.photoUri === 'string') next.photoUri = saved.photoUri;
+  if (typeof saved.userBirthday === 'string') next.userBirthday = saved.userBirthday;
+  if (typeof saved.userPhone === 'string') next.userPhone = saved.userPhone;
   if (saved.appearance === 'light' || saved.appearance === 'dark') next.appearance = saved.appearance;
   if (saved.buyingMode === 'shop') next.buyingMode = 'shop';
   const pending = saved.pendingProfile;
-  if (pending && typeof pending === 'object') next.pendingProfile = { name: !!pending.name, photo: !!pending.photo };
+  if (pending && typeof pending === 'object')
+    next.pendingProfile = { name: !!pending.name, photo: !!pending.photo, details: !!pending.details };
   if (typeof saved.ownerId === 'string') next.ownerId = saved.ownerId;
 
   const now = Date.now();
@@ -260,9 +279,25 @@ const updateItem = (id: string, change: (item: Item) => Item) => {
 };
 
 export const actions = {
-  /** Entrou ou criou conta (auth.ts). A foto vem do perfil, quando houver. */
-  signIn(name: string, email: string, photoUri: string | null = null) {
-    setState({ userName: name, userEmail: email, photoUri, pendingProfile: INITIAL.pendingProfile });
+  /** Entrou ou criou conta (auth.ts). Foto e dados pessoais vêm do perfil, quando houver. */
+  signIn(
+    name: string,
+    email: string,
+    photoUri: string | null = null,
+    details: { birthday: string | null; phone: string | null } = { birthday: null, phone: null },
+  ) {
+    setState({
+      userName: name,
+      userEmail: email,
+      photoUri,
+      userBirthday: details.birthday,
+      userPhone: details.phone,
+      pendingProfile: INITIAL.pendingProfile,
+    });
+  },
+  /** Dados pessoais opcionais (V2 · 5): ficam marcados até subir para o Supabase. */
+  setUserDetails(birthday: string | null, phone: string | null) {
+    setState({ userBirthday: birthday, userPhone: phone, pendingProfile: { ...state.pendingProfile, details: true } });
   },
   /** Nome editado no app (tela 15): fica marcado até subir para o Supabase. */
   setUserName(name: string) {
@@ -273,7 +308,7 @@ export const actions = {
     setState({ photoUri: uri, pendingProfile: { ...state.pendingProfile, photo: true } });
   },
   /** Parte do perfil enviada ao Supabase. */
-  profileSynced(part: 'name' | 'photo') {
+  profileSynced(part: 'name' | 'photo' | 'details') {
     setState({ pendingProfile: { ...state.pendingProfile, [part]: false } });
   },
   setAppearance(appearance: Appearance) {
@@ -318,6 +353,7 @@ export const actions = {
       status: mode === 'shop' ? 'shopping' : 'planning',
       scheduledAt: null,
       checkoutCents: null,
+      reminders: [],
       finishedAt: null,
       items,
       createdAt: now,
@@ -325,6 +361,25 @@ export const actions = {
     };
     commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`, ...items.map((i) => `i:${i.id}` as const)]);
     setState({ buyingMode: mode });
+    return purchase.id;
+  },
+  /** Agendar compra (Agenda): nasce Agendada, com a data e os lembretes; abre na Montagem. */
+  schedulePurchase(name: string, budgetCents: number, scheduledAt: number, reminders: number[]): string {
+    const now = Date.now();
+    const purchase: Purchase = {
+      id: newId(),
+      name,
+      budgetCents,
+      status: 'scheduled',
+      scheduledAt,
+      checkoutCents: null,
+      reminders: parseReminders(reminders),
+      finishedAt: null,
+      items: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`]);
     return purchase.id;
   },
   /** "Começar a compra": sai da Montagem e vai para No mercado. */

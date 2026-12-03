@@ -22,17 +22,27 @@ function blobToDataUri(blob: Blob): Promise<string> {
   });
 }
 
-/** Nome e foto da conta, para guardar no aparelho ao entrar. */
-export async function fetchProfile(userId: string): Promise<{ name: string; photoUri: string | null }> {
-  if (!supabase) return { name: '', photoUri: null };
-  const { data, error } = await supabase.from('profiles').select('name, avatar_path').eq('id', userId).single();
-  if (error || !data) return { name: '', photoUri: null };
+export type Profile = { name: string; photoUri: string | null; birthday: string | null; phone: string | null };
+
+const EMPTY: Profile = { name: '', photoUri: null, birthday: null, phone: null };
+
+/** Nome, foto e dados pessoais da conta, para guardar no aparelho ao entrar. */
+export async function fetchProfile(userId: string): Promise<Profile> {
+  if (!supabase) return EMPTY;
+  // "*": aniversário e telefone só existem depois da migração da etapa 5.
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+  if (error || !data) return EMPTY;
   let photoUri: string | null = null;
   if (data.avatar_path) {
     const file = await supabase.storage.from('avatars').download(data.avatar_path);
     if (file.data) photoUri = await blobToDataUri(file.data);
   }
-  return { name: data.name ?? '', photoUri };
+  return {
+    name: data.name ?? '',
+    photoUri,
+    birthday: typeof data.birthday === 'string' ? data.birthday : null,
+    phone: typeof data.phone === 'string' ? data.phone : null,
+  };
 }
 
 /**
@@ -40,8 +50,8 @@ export async function fetchProfile(userId: string): Promise<{ name: string; phot
  * `pendingProfile` continua e o envio é tentado de novo ao abrir o app.
  */
 export async function syncProfile(): Promise<void> {
-  const { pendingProfile, userName, photoUri } = getState();
-  if (!supabase || (!pendingProfile.name && !pendingProfile.photo)) return;
+  const { pendingProfile, userName, photoUri, userBirthday, userPhone } = getState();
+  if (!supabase || (!pendingProfile.name && !pendingProfile.photo && !pendingProfile.details)) return;
   try {
     const { data: auth } = await supabase.auth.getUser();
     const user = auth.user;
@@ -68,6 +78,15 @@ export async function syncProfile(): Promise<void> {
         .eq('id', user.id);
       if (error) throw error;
       actions.profileSynced('photo');
+    }
+    // Por último: sem a migração da etapa 5, só esta parte falha e fica para depois.
+    if (pendingProfile.details) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ birthday: userBirthday, phone: userPhone })
+        .eq('id', user.id);
+      if (error) throw error;
+      actions.profileSynced('details');
     }
   } catch {
     // Fica marcado; tenta de novo na próxima vez.

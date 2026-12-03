@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 3/12/2026 · **V2, etapa 4 no código:** Concluir compra pede quanto deu no caixa; o Fechamento mostra o Gauge (orçamento vs. caixa), Caixa, Orçamento e Somado no app; voltar do Fechamento leva ao Início. Etapas 0 a 3 no ar.
+> **Última atualização:** 3/12/2026 · **V2, etapa 5 no código:** barra de abas (Compras, Agenda, Histórico, Perfil); Agenda com calendário que agenda direto no dia; Perfil vira menu com Dados pessoais (aniversário e telefone opcionais). Etapas 0 a 4 no ar. **Rodar a migração `20261203120000_navegacao_e_agenda.sql`** (ver `docs/supabase.md`).
 
 ---
 
@@ -51,20 +51,25 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 11 | Colocar no carrinho (folha) | `11 · Colocar no carrinho` (121:1540) | ✅ | ✅ `src/components/compra/colocar-no-carrinho-sheet.tsx` |
 | 12 | Alertas de orçamento | `12 · Alertas de orçamento` (125:2096) | ✅ | ✅ `BudgetSummary` + prévia da folha 11 |
 | 13 | Concluir compra (folha; deixou de ser opcional) | `13 · Concluir compra` (129:2614) | ✅ | ✅ `src/components/compra/concluir-compra-sheet.tsx` |
-| 14 | Meu perfil | `14 · Meu perfil` (132:2754) | ✅ | ✅ `src/app/(app)/perfil.tsx` (⚠️ Termos/Privacidade mostram "Em breve") |
+| 14 | Meu perfil | `14 · Meu perfil` (132:2754) | ✅ | ↪️ virou a aba Perfil (menu) da V2 · 5 |
 | 14b | Foto de perfil (escolher, trocar, remover, ajustar) | `14b · Foto de perfil` (137:2892) | ✅ | ✅ `foto-de-perfil.tsx` + `ajustar-foto.tsx` |
 | 14c | Aparência (Automático, Claro, Escuro) | `14c · Aparência` (140:3098) | ✅ | ✅ `src/app/(app)/aparencia.tsx` |
-| 15 | Editar perfil | `15 · Editar perfil` (132:2900) | ✅ | ✅ `src/app/(app)/editar-perfil.tsx` |
+| 15 | Editar perfil | `15 · Editar perfil` (132:2900) | ✅ | ↪️ substituída por Dados pessoais (V2 · 5) |
 | 16 | Excluir conta | `16 · Excluir conta` (132:3060) | ✅ | ✅ `src/app/(app)/excluir-conta.tsx` |
 | 06b | Início com compra em andamento | `06b · Início com compra em andamento` (128:2530) | ✅ | ↪️ substituída pela 06 da V2 |
 | 06 (V2) | Início com compras (lista, segurar, excluir, usar como modelo) | `V2 · 06 · Início com compras` (196:3578) | ✅ | ✅ `inicio.tsx` + `src/components/compra/opcoes-da-compra.tsx` e `cartao-da-compra.tsx` |
-| 17 | Histórico (por mês) | `V2 · 17 · Histórico` (197:3840) | ✅ | ✅ `src/app/(app)/historico.tsx` (⚠️ histórico vazio provisório) |
+| 17 | Histórico (por mês) | `V2 · 17 · Histórico` (197:3840) | ✅ | ✅ `src/app/(app)/(tabs)/historico.tsx` (⚠️ histórico vazio provisório) |
 | 18 | Compra finalizada (resumo, só leitura) | `V2 · 18 · Compra finalizada` (197:3998) | ✅ | ↪️ substituída pelo Fechamento |
 | 18 (Fechamento) | Fechamento: Gauge, valores (Caixa, Orçamento, Somado no app) e a lista | `V2 · 18 · Fechamento` (216:6208) | ✅ | ✅ `src/app/(app)/compra-finalizada.tsx` + `src/lib/closing.ts` (⚠️ compra antiga sem valor do caixa: texto provisório) |
 | 13 (V2) | Concluir compra com o valor do caixa | `V2 · 13 · Concluir compra` (215:5932) | ✅ | ✅ `src/components/compra/concluir-compra-sheet.tsx` |
 | 07 (V2) | Nova compra com modo (montar antes / listar enquanto compra) | `V2 · 07 · Nova compra` (209:6485) | ✅ | ✅ `nova-compra-sheet.tsx` (lembra o último modo) |
 | 19 | Montagem (sugestões por categoria, lista agrupada, editar/remover) | `V2 · 19 · Montagem` (205:4012) | ✅ | ✅ `src/components/compra/montagem.tsx` + `adicionar-item-sheet.tsx` (adicionar e editar) e `categorias.tsx` (⚠️ lista vazia e "sem sugestões" provisórios) |
 | 10 (V2) | No mercado (pendentes por categoria, arrastar, Concluir no fim do carrinho) | `V2 · 10 · No mercado` (205:5082) | ✅ | ✅ `src/components/compra/no-mercado.tsx` + `linha-arrastavel.tsx`; `compra.tsx` escolhe Montagem ou No mercado pela situação (⚠️ estado vazio das abas provisório) |
+| 5 (V2) | Navegação: barra de abas Compras · Agenda · Histórico · Perfil | `V2 · 5 · Navegação` (221:6440) | ✅ | ✅ `src/app/(app)/(tabs)/_layout.tsx` (Início sem avatar; Histórico e Perfil viram abas com título grande) |
+| 5 (V2) | Agenda: calendário mensal (setas passam os meses; ponto laranja = compra agendada) | `V2 · 5 · Navegação` → Agenda (225:7076, 225:7536) | ✅ | ✅ `src/app/(app)/(tabs)/agenda.tsx` + `src/components/agenda/calendario.tsx` (⚠️ dica antes de tocar num dia provisória) |
+| 5 (V2) | Agendar compra (folha: dia, nome, orçamento, horário, lembretes) | `V2 · 5 · Navegação` → Agendar compra (225:7274, 225:7734) | ✅ | ✅ `src/components/agenda/agendar-compra-sheet.tsx` |
+| 5 (V2) | Perfil (menu: Dados pessoais, Parceiros, Forma de entrada, Aparência…) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/(tabs)/perfil.tsx` (⚠️ Parceiros "Em breve" até a etapa 8; Termos/Privacidade "Em breve") |
+| 5 (V2) | Dados pessoais (foto, nome, e-mail só leitura, aniversário e telefone opcionais) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/dados-pessoais.tsx` |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -118,10 +123,13 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | ItemRow (Pending, InCart) | 115:54 | Linha tocável (mín. 64): círculo vazio ou check `bg/brand`; nome, detalhe e valor (estimado em `text/secondary`; subtotal em `text/accent`). Sem `onPress`, só leitura (tela 18). |
 | Badge (Scheduled, InProgress, Done) | 194:3584 | Selo da situação em pílula, Label/Small: Agendada (`bg/brand-subtle`), Em andamento (`bg/accent-subtle` + `text/accent`), Finalizada (`bg/subtle` + `text/secondary`). |
 | ItemRow · Planning | 203:169 | Linha da Montagem, sem círculo. No mercado, o círculo do pendente é atalho para o carrinho (`onCheck`). |
-| Chip (Default, Selected, Suggestion) | 203:184 | Pílula 36; Suggestion = "+" em `bg/brand-subtle` (sugestões da Montagem). |
+| Chip (Default, Selected, Suggestion) | 203:184 | Pílula 36; Suggestion = "+" em `bg/brand-subtle` (sugestões da Montagem). Default/Selected = escolha liga/desliga (`variant`; na folha, Default em `bg/canvas` com `onSheet`), usado nos lembretes. |
 | CategoryCard (Selected true/false) | 209:153 | Seletor de categoria, 136 de largura (2 e meio na tela): imagem 56 em `category/*/bg` com ícone 32 em `category/*/icon` e o nome embaixo. Selecionado: `bg/brand-subtle` + borda 2 `border/brand`. Faixa rola até a borda da tela. |
 | Gauge (Tone: Brand, Warning, Danger) | 214:5950 | Medidor em meio círculo (240 × 120, espessura 18% do raio) com o percentual em Amount/Large e "de controle". Trilho `bg/subtle`; arco `bg/brand` (100%), `bg/warning` (80–99%) ou `bg/danger` (< 80%). No código, desenhado com `react-native-svg`. |
 | PurchaseCard (Scheduled, InProgress, Done) | 194:3605 | Cartão da compra: nome (Heading/Small) + Badge, detalhe (Body/Small) e, em andamento, a ProgressBar do orçamento. Tocar abre; segurar abre as opções. |
+| TabBarItem (Active true/false) | 220:102 | Aba da barra inferior: ícone 24 + rótulo Label/Small. Ativa: ícone `icon/brand` num quadrado 32 (`radius/sm`) em `bg/brand-subtle`, rótulo `text/brand`; inativa em `icon/secondary`/`text/secondary`. Ícones: shopping-basket, calendar-days, receipt-text, circle-user-round. |
+| TabBar | 220:103 | Barra inferior `bg/surface` com contorno de 1 em cima (`border/default`), 4 TabBarItem; soma a área segura de baixo. Altura sem a área segura: 73 (`TAB_BAR_HEIGHT`, usada pelo UpdateBanner nas abas). |
+| CalendarDay (Default, Today, Selected, Outside) | 224:122 | Dia do calendário, círculo 44. Hoje em `text/brand`; selecionado em `bg/brand`; fora do mês em `text/disabled`. Ponto 5 `bg/accent` quando há compra agendada. |
 
 ## 5. Código
 
@@ -129,17 +137,19 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 
 ```
 src/app/(auth)/        telas 2–5 (index = Boas-vindas)
-src/app/(app)/         inicio (6/06 V2), compra (8/10, ?id=), historico (17), compra-finalizada (18, ?id=),
-                       perfil (14), foto-de-perfil e ajustar-foto (14b),
-                       aparencia (14c), editar-perfil (15), excluir-conta (16)
+src/app/(app)/(tabs)/  abas: inicio (Compras), agenda, historico, perfil (menu); _layout = TabBar do Onda
+src/app/(app)/         compra (8/10, ?id=), compra-finalizada (18, ?id=), dados-pessoais,
+                       foto-de-perfil e ajustar-foto (14b), aparencia (14c), excluir-conta (16)
 src/components/onda/   componentes do design system
 src/components/auth/   AuthLayout, AuthHeader, TextLink
 src/components/compra/ folhas Nova compra (e Usar como modelo), Adicionar item, Colocar no carrinho, Concluir compra;
                        CartaoDaCompra (lista do Início/Histórico) e usePurchaseOptions (segurar: opções e excluir)
 src/components/perfil/ Grupo (título + cartão de linhas)
+src/components/agenda/ Calendario e folha Agendar compra
+src/components/navegacao/ CabecalhoDaAba (título grande das abas)
 src/components/splash/ animação da Splash
 src/lib/               auth (Supabase ou simulado), supabase, profile, store (salvo no aparelho),
-                       sync (compras na nuvem), id (UUID), money, dates (datas em pt-BR),
+                       sync (compras na nuvem), id (UUID), money, dates (datas em pt-BR), calendar (grade do mês, horário),
                        validation, notice, pwa,
                        session (sair → Boas-vindas), photo-draft (foto à espera do recorte)
 src/theme/onda/        tokens gerados + fontes + useOnda()
@@ -174,6 +184,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Etapa 5 (Figma aprovado e código): navegação.** Novo plano (pedido do designer): 5 navegação · 6 dashboard por categoria · 7 agenda com push · 8 parceiros. **Barra de abas** Compras · Agenda · Histórico · Perfil (ativa com ícone num quadrado `bg/brand-subtle` e contorno em cima, ajustes do designer). **Perfil vira menu**; dados ficam em **Dados pessoais** (foto, nome, e-mail só leitura, aniversário dd/mm e telefone, ambos opcionais; **sem CPF**). **Parceiros mora dentro do menu** (não vira aba). **Agenda com calendário**: setas passam os meses; tocar num dia vazio (de hoje em diante) abre **Agendar compra** nesse dia (nome, orçamento obrigatório, horário, lembretes 2 dias / 1 dia / 1 hora / 30 min, padrão 1 dia + 1 hora); dia com compra mostra os cartões e "Agendar outra compra neste dia". Lembretes ficam salvos (`purchases.reminders`); o **aviso de verdade (push) chega na etapa 7**; até lá, avisos dentro do app. Para a etapa 8: convite por e-mail com resposta genérica ("Se essa pessoa tiver conta…"), convites para compras só entre parceiros. |
 | 3/12 | **Etapa 4 (Figma aprovado e código):** ao concluir, a pessoa digita **quanto deu no caixa** (campo começa vazio; a soma do app aparece como referência; sem valor não conclui). **Fechamento** = tela 18 nova: Gauge orçamento vs. caixa (dentro = 100%; acima = orçamento ÷ caixa, arredondado para baixo, para 99% nunca virar 100%), frase com o que sobrou ou passou, valores (Caixa, Orçamento, Somado no app) e a diferença caixa × app. Cores do gauge: verde 100%, âmbar 80–99%, vermelho < 80%. **Voltar do Fechamento logo depois de concluir leva ao Início** (pedido do designer); aberto pelo histórico, volta para o histórico. Compras finalizadas antes desta etapa usam a soma do app no gauge. |
 | 3/12 | **Etapa 3 (Figma aprovado e código):** **9 categorias fixas** (Hortifrúti, Carnes e ovos, Laticínios e frios, Padaria, Mercearia, Bebidas, Limpeza, Higiene, Outros), cada uma com sugestões; o app **adivinha a categoria pelo nome** e dá para trocar (`src/lib/categories.ts`). Seletor = **cartões com imagem colorida** (fundo pastel, ícone vibrante, cor diferente por categoria), 2 e meio na tela. **Nova compra pergunta o modo**: montar a lista antes (Montagem → "Começar a compra") ou listar enquanto compra (direto no mercado); o último modo fica salvo. No mercado: **tocar no círculo põe no carrinho** com a quantidade e o preço planejados; **arrastar para a esquerda** mostra Carrinho e Remover (no carrinho, só Remover, que volta para Pendentes); soltar no meio deixa aberto, tocar fecha. "Concluir compra" fica **no fim da aba No carrinho**. Sem ação ao arrastar até o fim. |
 | 3/12 | **Etapa 2 (Figma aprovado e código):** Início lista as **3 compras mais recentes** (em andamento → agendadas, da mais próxima → finalizadas, da mais recente), com "Ver histórico". **Histórico agrupado por mês** (da criação; agendadas pela agenda). **Tocar numa finalizada abre o resumo** (tela 18, só leitura); as outras abrem a compra (`/compra?id=`). Segurar: **Usar como modelo** (folha Nova compra com nome do mês, orçamento da origem e a lista toda em Pendentes, sem preço) e **Excluir compra** (com confirmação; apaga na conta). Com o Início novo, **"Concluir compra" foi para a tela da compra** (provisório até a etapa 4). |
@@ -234,8 +245,9 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 3. **Etapa 2, Início e histórico:** pronta no código (Figma 06 V2, 17 e 18). Falta testar no iPhone (segurar o cartão no Safari, excluir sincronizando entre aparelhos).
 4. **Etapa 3, montar e comprar:** pronta no código (Figma 07 V2, 19 e 10 V2). Falta testar no iPhone (arrastar no Safari, rolar os cartões de categoria) e desenhar os vazios provisórios (lista da Montagem, abas, sem sugestões).
 5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
-6. **Etapa 5, dashboard por categoria.**
-7. **Etapa 6, agenda, lembretes (2 dias, 1 dia, 1 hora, 30 min) e push.**
-8. **Etapa 7, parceiros.**
+6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). **Rodar a migração `20261203120000_navegacao_e_agenda.sql`** no Supabase (lembretes, aniversário e telefone; sem ela, nada quebra, só esses dados não sobem). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
+7. **Etapa 6, dashboard por categoria.**
+8. **Etapa 7, push dos lembretes** (os lembretes já ficam salvos).
+9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
 
 Fora do plano, ainda pendente: ícone do app no Figma; e-mails do Supabase em português (SMTP próprio); login com Google; textos de Termos e Privacidade.

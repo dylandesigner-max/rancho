@@ -116,3 +116,22 @@ Não precisa mexer em chaves nem na Cloudflare.
 3. **Modo avião** no mercado: mexa na compra, saia do modo avião e volte para o app: tudo sobe.
 4. Abra o app em outro aparelho (ou no computador) com a mesma conta: a compra aparece igual.
 5. **Concluir compra**: o Início volta ao vazio e a compra fica em `purchases` com `status = done` (o histórico chega na etapa 2).
+
+## Etapa 5: lembretes e dados pessoais
+
+A migração `supabase/migrations/20261203120000_navegacao_e_agenda.sql` acrescenta colunas, sem tabela nova:
+
+| Coluna | Para quê |
+|---|---|
+| `purchases.reminders` | Lembretes da compra agendada, em minutos antes (2880, 1440, 60, 30). O push chega na etapa 7. |
+| `profiles.birthday` | Aniversário opcional, `dd/mm` (sem ano). |
+| `profiles.phone` | Telefone opcional, só dígitos com DDD (10 ou 11). |
+
+As regras de acesso (RLS) continuam as mesmas: cada pessoa só vê o próprio perfil e as próprias compras.
+
+**Sem a migração, nada quebra:** o app só manda `reminders` quando a compra tem lembrete, e nome e foto sobem antes de aniversário e telefone. Até rodar, esses dados ficam só no aparelho e sobem depois.
+
+### Passo a passo (uma vez)
+1. Supabase → **SQL Editor** → **New query**.
+2. Cole o conteúdo inteiro de `supabase/migrations/20261203120000_navegacao_e_agenda.sql` e clique em **Run**. Deve aparecer "Success".
+3. Em **Table Editor → purchases** aparece a coluna `reminders`; em `profiles`, `birthday` e `phone`.

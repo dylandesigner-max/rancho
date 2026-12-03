@@ -1,6 +1,6 @@
 import { AppState, Platform } from 'react-native';
 
-import { actions, getState, onPurchasesChanged, type Item, type Purchase, type PurchaseStatus, type RecordKey } from './store';
+import { actions, getState, onPurchasesChanged, parseReminders, type Item, type Purchase, type PurchaseStatus, type RecordKey } from './store';
 import { supabase } from './supabase';
 
 // Compras na nuvem (Supabase fase B, tabelas purchases e purchase_items).
@@ -20,6 +20,8 @@ type PurchaseRow = {
   status: PurchaseStatus;
   scheduled_at: string | null;
   checkout_cents: number | null;
+  /** Coluna da migração da etapa 5; só vai no envio quando há lembretes (ver purchaseToRow). */
+  reminders?: number[] | null;
   finished_at: string | null;
   created_at: string;
   updated_at: string;
@@ -49,6 +51,9 @@ const purchaseToRow = (p: Purchase, ownerId: string): PurchaseRow => ({
   status: p.status,
   scheduled_at: iso(p.scheduledAt),
   checkout_cents: p.checkoutCents,
+  // Sem lembretes, a coluna fica de fora: a sincronização segue funcionando mesmo antes
+  // da migração da etapa 5 ser rodada no Supabase.
+  ...(p.reminders.length ? { reminders: p.reminders } : {}),
   finished_at: iso(p.finishedAt),
   created_at: iso(p.createdAt)!,
   updated_at: iso(p.updatedAt)!,
@@ -86,6 +91,7 @@ const rowToPurchase = (r: PurchaseRow & { purchase_items: ItemRow[] }): Purchase
   status: r.status,
   scheduledAt: ms(r.scheduled_at),
   checkoutCents: r.checkout_cents,
+  reminders: parseReminders(r.reminders),
   finishedAt: ms(r.finished_at),
   items: (r.purchase_items ?? []).map(rowToItem),
   createdAt: ms(r.created_at)!,

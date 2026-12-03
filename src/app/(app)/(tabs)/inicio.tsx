@@ -7,12 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CartaoDaCompra } from '@/components/compra/cartao-da-compra';
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
 import { usePurchaseOptions } from '@/components/compra/opcoes-da-compra';
-import { Avatar, Button, EmptyState } from '@/components/onda';
+import { Button, EmptyState } from '@/components/onda';
 import { actions, compareForHome, firstName, useStore } from '@/lib/store';
 import { space, text, useOnda } from '@/theme/onda';
 
 // Tela 6 · Início (vazio) e 06 · Início com compras
-// (Figma: Prototype → 06 · Início e V2 · 06 · Início com compras).
+// (Figma: Prototype → 06 · Início e V2 · 06 · Início com compras). Aba Compras (V2 · 5).
 
 /** Quantas compras o Início mostra; as outras ficam no Histórico. */
 const HOME_LIMIT = 3;
@@ -20,7 +20,6 @@ const HOME_LIMIT = 3;
 export default function Inicio() {
   const { color } = useOnda();
   const userName = useStore((s) => s.userName);
-  const photoUri = useStore((s) => s.photoUri);
   const purchases = useStore((s) => s.purchases);
   const recent = useMemo(() => [...purchases].sort(compareForHome).slice(0, HOME_LIMIT), [purchases]);
   const [creating, setCreating] = useState(false);
@@ -33,7 +32,7 @@ export default function Inicio() {
   if (!userName) return <Redirect href="/" />;
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={[styles.root, { backgroundColor: color.bg.canvas }]}>
+    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: color.bg.canvas }]}>
       <View style={styles.header}>
         <View style={styles.greeting}>
           <Text style={[text.display.medium, { color: color.text.primary }]} accessibilityRole="header">
@@ -41,12 +40,6 @@ export default function Inicio() {
           </Text>
           <Text style={[text.body.medium, { color: color.text.secondary }]}>Vamos planejar o rancho do mês?</Text>
         </View>
-        <Avatar
-          name={userName || name}
-          photoUri={photoUri}
-          onPress={() => router.push('/perfil')}
-          accessibilityLabel="Meu perfil"
-        />
       </View>
 
       {recent.length > 0 ? (
@@ -55,7 +48,7 @@ export default function Inicio() {
             <Text style={[text.heading.small, styles.flex, { color: color.text.primary }]} accessibilityRole="header">
               Suas compras
             </Text>
-            <Pressable onPress={() => router.push('/historico')} accessibilityRole="link" hitSlop={12}>
+            <Pressable onPress={() => router.navigate('/historico')} accessibilityRole="link" hitSlop={12}>
               <Text style={[text.label.medium, { color: color.text.brand }]}>Ver histórico</Text>
             </Pressable>
           </View>
