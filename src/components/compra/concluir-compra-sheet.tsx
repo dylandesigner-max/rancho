@@ -1,25 +1,25 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { BottomSheet, Button } from '@/components/onda';
+import { AmountField, BottomSheet, Button } from '@/components/onda';
 import { formatBRL } from '@/lib/money';
 import { pendingItems, spentCents, type Purchase } from '@/lib/store';
-import { radius, space, text, useOnda } from '@/theme/onda';
+import { space, text, useOnda } from '@/theme/onda';
 
-// Tela 13 · Concluir compra (Figma: Prototype → 13 · Concluir compra).
-// Concluir: a compra vira finalizada e vai para o histórico.
+// V2 · 13 · Concluir compra: quanto deu no caixa (começa vazio: o número é o do cupom,
+// a soma do app fica como referência) e o que ficou de fora. A folha é montada de novo
+// a cada abertura (key no pai), então o campo sempre começa vazio.
 
 type ConcluirCompraSheetProps = {
   visible: boolean;
   purchase: Purchase;
   onClose: () => void;
-  onConclude: () => void;
+  onConclude: (checkoutCents: number) => void;
 };
 
 export function ConcluirCompraSheet({ visible, purchase, onClose, onConclude }: ConcluirCompraSheetProps) {
   const { color } = useOnda();
-  const spent = spentCents(purchase);
-  const diff = purchase.budgetCents - spent;
-  const over = diff < 0;
+  const [checkoutCents, setCheckoutCents] = useState(0);
   const left = pendingItems(purchase);
 
   return (
@@ -29,44 +29,30 @@ export function ConcluirCompraSheet({ visible, purchase, onClose, onConclude }: 
       onClose={onClose}
       footer={
         <View style={styles.footer}>
-          <Button label="Concluir compra" onPress={onConclude} />
+          <Button label="Concluir compra" disabled={checkoutCents <= 0} onPress={() => onConclude(checkoutCents)} />
           <Button variant="ghost" label="Voltar para a compra" onPress={onClose} />
         </View>
       }>
-      <View
-        style={[
-          styles.result,
-          over
-            ? { backgroundColor: color.bg.dangerSubtle }
-            : { backgroundColor: color.bg.brandSubtle },
-        ]}>
-        <Text style={[text.caption, { color: color.text.secondary }]}>Gasto final</Text>
-        <Text style={[text.amount.large, { color: color.text.primary }]}>{formatBRL(spent)}</Text>
-        <Text style={[text.body.small, { color: over ? color.text.danger : color.text.brand }]}>
-          de {formatBRL(purchase.budgetCents)} · {over ? `passou ${formatBRL(-diff)}` : `sobrou ${formatBRL(diff)}`}
-        </Text>
-      </View>
-      <View style={styles.left}>
-        <Text style={[text.label.medium, { color: color.text.primary }]}>
-          {left.length > 0 ? `Ficaram de fora (${left.length})` : 'Nada ficou de fora'}
-        </Text>
-        <Text style={[text.body.small, { color: color.text.secondary }]}>
-          {left.length > 0 ? left.map((i) => i.name).join(', ') : 'Todos os itens foram para o carrinho.'}
-        </Text>
-      </View>
+      <AmountField
+        label="Quanto deu no caixa?"
+        valueCents={checkoutCents}
+        onChangeCents={setCheckoutCents}
+        helper={`Somado no app: ${formatBRL(spentCents(purchase))}`}
+      />
+      {left.length > 0 ? (
+        <View style={styles.left}>
+          <Text style={[text.label.medium, { color: color.text.primary }]}>Ficaram de fora ({left.length})</Text>
+          <Text style={[text.body.small, { color: color.text.secondary }]}>{left.map((i) => i.name).join(', ')}</Text>
+        </View>
+      ) : null}
       <Text style={[text.caption, { color: color.text.tertiary }]}>
-        Ao concluir, a compra vai para o histórico e continua na sua conta.
+        Use o valor do cupom fiscal. Ele é o que conta no fechamento; a compra vai para o histórico.
       </Text>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  result: {
-    borderRadius: radius.md,
-    padding: space.md,
-    gap: space['3xs'],
-  },
   left: {
     gap: space['3xs'],
   },

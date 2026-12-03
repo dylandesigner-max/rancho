@@ -30,6 +30,7 @@ export function NoMercado({ purchase }: { purchase: Purchase }) {
   const [adding, setAdding] = useState(false);
   const [addKey, setAddKey] = useState(0);
   const [concluding, setConcluding] = useState(false);
+  const [concludeKey, setConcludeKey] = useState(0);
   const [aba, setAba] = useState<Aba>('pendentes');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -126,7 +127,13 @@ export function NoMercado({ purchase }: { purchase: Purchase }) {
               <>
                 {card(cart, cartRow)}
                 <View style={styles.conclude}>
-                  <Button label="Concluir compra" onPress={() => setConcluding(true)} />
+                  <Button
+                    label="Concluir compra"
+                    onPress={() => {
+                      setConcludeKey((k) => k + 1);
+                      setConcluding(true);
+                    }}
+                  />
                   {pending.length > 0 ? (
                     <Text style={[text.caption, styles.center, { color: color.text.secondary }]}>
                       {pendingCount(pending.length)}
@@ -186,13 +193,15 @@ export function NoMercado({ purchase }: { purchase: Purchase }) {
         }}
       />
       <ConcluirCompraSheet
+        key={`concluir-${concludeKey}`}
         visible={concluding}
         purchase={purchase}
         onClose={() => setConcluding(false)}
-        onConclude={() => {
+        onConclude={(checkoutCents) => {
           setConcluding(false);
-          // Finalizada, a rota troca sozinha para o resumo.
-          actions.concludePurchase(purchase.id);
+          actions.concludePurchase(purchase.id, checkoutCents);
+          // Fechamento (V2 · 18); dali, voltar leva ao Início.
+          router.replace({ pathname: '/compra-finalizada', params: { id: purchase.id, fechamento: '1' } });
         }}
       />
     </SafeAreaView>

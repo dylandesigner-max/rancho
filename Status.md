@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 3/12/2026 · **V2, etapa 3 no código:** Nova compra com "Montar a lista antes" ou "Listar enquanto compro"; Montagem com categorias (cartões coloridos) e sugestões; No mercado com pendentes por categoria, arrastar para ações rápidas e "Concluir compra" no fim de No carrinho. Etapas 0 a 2 no ar.
+> **Última atualização:** 3/12/2026 · **V2, etapa 4 no código:** Concluir compra pede quanto deu no caixa; o Fechamento mostra o Gauge (orçamento vs. caixa), Caixa, Orçamento e Somado no app; voltar do Fechamento leva ao Início. Etapas 0 a 3 no ar.
 
 ---
 
@@ -59,7 +59,9 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 06b | Início com compra em andamento | `06b · Início com compra em andamento` (128:2530) | ✅ | ↪️ substituída pela 06 da V2 |
 | 06 (V2) | Início com compras (lista, segurar, excluir, usar como modelo) | `V2 · 06 · Início com compras` (196:3578) | ✅ | ✅ `inicio.tsx` + `src/components/compra/opcoes-da-compra.tsx` e `cartao-da-compra.tsx` |
 | 17 | Histórico (por mês) | `V2 · 17 · Histórico` (197:3840) | ✅ | ✅ `src/app/(app)/historico.tsx` (⚠️ histórico vazio provisório) |
-| 18 | Compra finalizada (resumo, só leitura) | `V2 · 18 · Compra finalizada` (197:3998) | ✅ | ✅ `src/app/(app)/compra-finalizada.tsx` |
+| 18 | Compra finalizada (resumo, só leitura) | `V2 · 18 · Compra finalizada` (197:3998) | ✅ | ↪️ substituída pelo Fechamento |
+| 18 (Fechamento) | Fechamento: Gauge, valores (Caixa, Orçamento, Somado no app) e a lista | `V2 · 18 · Fechamento` (216:6208) | ✅ | ✅ `src/app/(app)/compra-finalizada.tsx` + `src/lib/closing.ts` (⚠️ compra antiga sem valor do caixa: texto provisório) |
+| 13 (V2) | Concluir compra com o valor do caixa | `V2 · 13 · Concluir compra` (215:5932) | ✅ | ✅ `src/components/compra/concluir-compra-sheet.tsx` |
 | 07 (V2) | Nova compra com modo (montar antes / listar enquanto compra) | `V2 · 07 · Nova compra` (209:6485) | ✅ | ✅ `nova-compra-sheet.tsx` (lembra o último modo) |
 | 19 | Montagem (sugestões por categoria, lista agrupada, editar/remover) | `V2 · 19 · Montagem` (205:4012) | ✅ | ✅ `src/components/compra/montagem.tsx` + `adicionar-item-sheet.tsx` (adicionar e editar) e `categorias.tsx` (⚠️ lista vazia e "sem sugestões" provisórios) |
 | 10 (V2) | No mercado (pendentes por categoria, arrastar, Concluir no fim do carrinho) | `V2 · 10 · No mercado` (205:5082) | ✅ | ✅ `src/components/compra/no-mercado.tsx` + `linha-arrastavel.tsx`; `compra.tsx` escolhe Montagem ou No mercado pela situação (⚠️ estado vazio das abas provisório) |
@@ -118,6 +120,7 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | ItemRow · Planning | 203:169 | Linha da Montagem, sem círculo. No mercado, o círculo do pendente é atalho para o carrinho (`onCheck`). |
 | Chip (Default, Selected, Suggestion) | 203:184 | Pílula 36; Suggestion = "+" em `bg/brand-subtle` (sugestões da Montagem). |
 | CategoryCard (Selected true/false) | 209:153 | Seletor de categoria, 136 de largura (2 e meio na tela): imagem 56 em `category/*/bg` com ícone 32 em `category/*/icon` e o nome embaixo. Selecionado: `bg/brand-subtle` + borda 2 `border/brand`. Faixa rola até a borda da tela. |
+| Gauge (Tone: Brand, Warning, Danger) | 214:5950 | Medidor em meio círculo (240 × 120, espessura 18% do raio) com o percentual em Amount/Large e "de controle". Trilho `bg/subtle`; arco `bg/brand` (100%), `bg/warning` (80–99%) ou `bg/danger` (< 80%). No código, desenhado com `react-native-svg`. |
 | PurchaseCard (Scheduled, InProgress, Done) | 194:3605 | Cartão da compra: nome (Heading/Small) + Badge, detalhe (Body/Small) e, em andamento, a ProgressBar do orçamento. Tocar abre; segurar abre as opções. |
 
 ## 5. Código
@@ -171,6 +174,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Etapa 4 (Figma aprovado e código):** ao concluir, a pessoa digita **quanto deu no caixa** (campo começa vazio; a soma do app aparece como referência; sem valor não conclui). **Fechamento** = tela 18 nova: Gauge orçamento vs. caixa (dentro = 100%; acima = orçamento ÷ caixa, arredondado para baixo, para 99% nunca virar 100%), frase com o que sobrou ou passou, valores (Caixa, Orçamento, Somado no app) e a diferença caixa × app. Cores do gauge: verde 100%, âmbar 80–99%, vermelho < 80%. **Voltar do Fechamento logo depois de concluir leva ao Início** (pedido do designer); aberto pelo histórico, volta para o histórico. Compras finalizadas antes desta etapa usam a soma do app no gauge. |
 | 3/12 | **Etapa 3 (Figma aprovado e código):** **9 categorias fixas** (Hortifrúti, Carnes e ovos, Laticínios e frios, Padaria, Mercearia, Bebidas, Limpeza, Higiene, Outros), cada uma com sugestões; o app **adivinha a categoria pelo nome** e dá para trocar (`src/lib/categories.ts`). Seletor = **cartões com imagem colorida** (fundo pastel, ícone vibrante, cor diferente por categoria), 2 e meio na tela. **Nova compra pergunta o modo**: montar a lista antes (Montagem → "Começar a compra") ou listar enquanto compra (direto no mercado); o último modo fica salvo. No mercado: **tocar no círculo põe no carrinho** com a quantidade e o preço planejados; **arrastar para a esquerda** mostra Carrinho e Remover (no carrinho, só Remover, que volta para Pendentes); soltar no meio deixa aberto, tocar fecha. "Concluir compra" fica **no fim da aba No carrinho**. Sem ação ao arrastar até o fim. |
 | 3/12 | **Etapa 2 (Figma aprovado e código):** Início lista as **3 compras mais recentes** (em andamento → agendadas, da mais próxima → finalizadas, da mais recente), com "Ver histórico". **Histórico agrupado por mês** (da criação; agendadas pela agenda). **Tocar numa finalizada abre o resumo** (tela 18, só leitura); as outras abrem a compra (`/compra?id=`). Segurar: **Usar como modelo** (folha Nova compra com nome do mês, orçamento da origem e a lista toda em Pendentes, sem preço) e **Excluir compra** (com confirmação; apaga na conta). Com o Início novo, **"Concluir compra" foi para a tela da compra** (provisório até a etapa 4). |
 | 3/12 | **Etapa 1 (código): compras na nuvem** (Supabase fase B). Tabelas `purchases` (situação: agendada, em montagem, comprando, finalizada; agenda e valor do caixa já previstos) e `purchase_items` (com categoria), RLS por dono. O aparelho continua sendo a fonte do que aparece na tela; a sincronização (`src/lib/sync.ts`) sobe as marcas e baixa as compras da conta. A compra antiga do aparelho sobe sozinha. **Concluir agora guarda a compra como finalizada** (antes apagava); o Início segue igual até a etapa 2. Sair limpa as compras do aparelho quando tudo já subiu. |
@@ -229,7 +233,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 2. **Etapa 1, compras na nuvem:** no ar (migração rodada). Falta testar no iPhone.
 3. **Etapa 2, Início e histórico:** pronta no código (Figma 06 V2, 17 e 18). Falta testar no iPhone (segurar o cartão no Safari, excluir sincronizando entre aparelhos).
 4. **Etapa 3, montar e comprar:** pronta no código (Figma 07 V2, 19 e 10 V2). Falta testar no iPhone (arrastar no Safari, rolar os cartões de categoria) e desenhar os vazios provisórios (lista da Montagem, abas, sem sugestões).
-5. **Etapa 4, fechamento:** valor do caixa + gauge.
+5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
 6. **Etapa 5, dashboard por categoria.**
 7. **Etapa 6, agenda, lembretes (2 dias, 1 dia, 1 hora, 30 min) e push.**
 8. **Etapa 7, parceiros.**

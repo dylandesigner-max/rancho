@@ -384,9 +384,10 @@ export const actions = {
     updateItem(id, (i) => ({ ...i, inCart: false, cartAt: undefined }));
   },
   /** Tela 13: a compra vira finalizada e vai para o histórico. */
-  concludePurchase(id: string) {
+  /** Concluir (V2 · 13): guarda quanto deu no caixa e a compra vira finalizada. */
+  concludePurchase(id: string, checkoutCents: number) {
     const now = Date.now();
-    updatePurchase(id, (p) => ({ ...p, status: 'done', finishedAt: now }));
+    updatePurchase(id, (p) => ({ ...p, status: 'done', finishedAt: now, checkoutCents }));
   },
 
   // Usadas pela sincronização (src/lib/sync.ts).
