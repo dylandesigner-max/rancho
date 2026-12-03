@@ -1,32 +1,52 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import { isUuid, newId } from './id';
 import { subtotal } from './money';
 
 // Estado do app guardado no aparelho (AsyncStorage; no navegador/PWA vira
-// localStorage), para a compra sobreviver a fechar o app e funcionar offline
-// no mercado. Ainda sem conta real nem sincronização: isso vem com o Supabase.
+// localStorage). As compras moram aqui primeiro, para funcionar offline no mercado,
+// e sobem para a conta no Supabase pela sincronização (src/lib/sync.ts).
 
 export type Item = {
   id: string;
   name: string;
+  /** Categoria fixa do app (etapa 3 da V2); null = sem categoria. */
+  category: string | null;
   quantity: number;
   /** Preço unitário em centavos; null = ainda sem preço (planejamento). */
   unitPriceCents: number | null;
   inCart: boolean;
   /** Quando foi para o carrinho (ms). O último colocado aparece no topo. */
   cartAt?: number;
+  /** Quando entrou na lista (ms). Pendentes seguem esta ordem. */
+  createdAt: number;
+  updatedAt: number;
 };
+
+/** Situação da compra: agendada, em montagem, comprando ou finalizada. */
+export type PurchaseStatus = 'scheduled' | 'planning' | 'shopping' | 'done';
 
 export type Purchase = {
   id: string;
   name: string;
   budgetCents: number;
+  status: PurchaseStatus;
+  /** Data e hora agendadas (ms), para a etapa 6. */
+  scheduledAt: number | null;
+  /** Valor do caixa em centavos, informado ao concluir (etapa 4). */
+  checkoutCents: number | null;
+  finishedAt: number | null;
   items: Item[];
+  createdAt: number;
+  updatedAt: number;
 };
 
 /** Aparência escolhida em Meu perfil (tela 14c). "system" segue o aparelho. */
 export type Appearance = 'system' | 'light' | 'dark';
+
+/** Chaves de registro para a sincronização: `p:<id>` (compra) ou `i:<id>` (item). */
+export type RecordKey = `p:${string}` | `i:${string}`;
 
 type State = {
   userName: string | null;
@@ -36,7 +56,14 @@ type State = {
   appearance: Appearance;
   /** O que mudou no perfil e ainda falta enviar ao Supabase (ver profile.ts). */
   pendingProfile: { name: boolean; photo: boolean };
-  purchase: Purchase | null;
+  /** Compras da conta, da mais recente para a mais antiga. */
+  purchases: Purchase[];
+  /** Conta dona das compras guardadas aqui (id do Supabase). null = ainda de ninguém. */
+  ownerId: string | null;
+  /** Registros mudados no aparelho que faltam subir (valor = versão da mudança). */
+  dirty: Partial<Record<RecordKey, number>>;
+  /** Registros apagados no aparelho que faltam apagar no Supabase. */
+  deleted: RecordKey[];
 };
 
 const STORAGE_KEY = 'rancho/estado/v1';
@@ -46,12 +73,17 @@ const INITIAL: State = {
   photoUri: null,
   appearance: 'system',
   pendingProfile: { name: false, photo: false },
-  purchase: null,
+  purchases: [],
+  ownerId: null,
+  dirty: {},
+  deleted: [],
 };
 
 let state: State = INITIAL;
 let hydrated = false;
+let version = 0;
 const listeners = new Set<() => void>();
+const changeListeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((l) => l());
 
@@ -100,8 +132,62 @@ export function getState(): Readonly<State> {
   return state;
 }
 
+/** Avisa a cada mudança nas compras feita no aparelho (a sincronização escuta). */
+export function onPurchasesChanged(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+// ---------------------------------------------------------------------------
+// Leitura do que está salvo (inclui a versão antiga, com uma compra só).
+
+const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const intOrNull = (v: unknown) => (Number.isInteger(v) ? (v as number) : null);
+const STATUSES: PurchaseStatus[] = ['scheduled', 'planning', 'shopping', 'done'];
+
+function parseItem(raw: Record<string, unknown>, index: number, now: number): Item | null {
+  if (typeof raw.name !== 'string' || !Number.isInteger(raw.quantity)) return null;
+  const createdAt = num(raw.createdAt, now + index);
+  return {
+    id: isUuid(raw.id) ? raw.id : newId(),
+    name: raw.name,
+    category: typeof raw.category === 'string' ? raw.category : null,
+    quantity: raw.quantity as number,
+    unitPriceCents: intOrNull(raw.unitPriceCents),
+    inCart: raw.inCart === true,
+    cartAt: typeof raw.cartAt === 'number' ? raw.cartAt : undefined,
+    createdAt,
+    updatedAt: num(raw.updatedAt, createdAt),
+  };
+}
+
+function parsePurchase(raw: Record<string, unknown>, now: number): Purchase | null {
+  if (typeof raw.name !== 'string' || !Number.isInteger(raw.budgetCents) || !Array.isArray(raw.items)) return null;
+  const items = (raw.items as Record<string, unknown>[])
+    .map((i, index) => (i && typeof i === 'object' ? parseItem(i, index, now) : null))
+    .filter((i): i is Item => i !== null);
+  const status = STATUSES.includes(raw.status as PurchaseStatus)
+    ? (raw.status as PurchaseStatus)
+    : items.some((i) => i.inCart)
+      ? 'shopping'
+      : 'planning';
+  const createdAt = num(raw.createdAt, now);
+  return {
+    id: isUuid(raw.id) ? raw.id : newId(),
+    name: raw.name,
+    budgetCents: raw.budgetCents as number,
+    status,
+    scheduledAt: intOrNull(raw.scheduledAt),
+    checkoutCents: intOrNull(raw.checkoutCents),
+    finishedAt: intOrNull(raw.finishedAt),
+    items,
+    createdAt,
+    updatedAt: num(raw.updatedAt, createdAt),
+  };
+}
+
 function parseSaved(raw: string): Partial<State> {
-  const saved = JSON.parse(raw) as Partial<State> | null;
+  const saved = JSON.parse(raw) as (Partial<State> & { purchase?: unknown }) | null;
   if (!saved || typeof saved !== 'object') return {};
   const next: Partial<State> = {};
   if (typeof saved.userName === 'string') next.userName = saved.userName;
@@ -110,18 +196,60 @@ function parseSaved(raw: string): Partial<State> {
   if (saved.appearance === 'light' || saved.appearance === 'dark') next.appearance = saved.appearance;
   const pending = saved.pendingProfile;
   if (pending && typeof pending === 'object') next.pendingProfile = { name: !!pending.name, photo: !!pending.photo };
-  const p = saved.purchase;
-  if (p && typeof p.name === 'string' && Number.isInteger(p.budgetCents) && Array.isArray(p.items)) {
-    next.purchase = p;
+  if (typeof saved.ownerId === 'string') next.ownerId = saved.ownerId;
+
+  const now = Date.now();
+  if (Array.isArray(saved.purchases)) {
+    next.purchases = saved.purchases
+      .map((p) => (p && typeof p === 'object' ? parsePurchase(p as unknown as Record<string, unknown>, now) : null))
+      .filter((p): p is Purchase => p !== null);
+    if (saved.dirty && typeof saved.dirty === 'object') next.dirty = saved.dirty;
+    if (Array.isArray(saved.deleted)) next.deleted = saved.deleted.filter((k) => typeof k === 'string');
+  } else if (saved.purchase && typeof saved.purchase === 'object') {
+    // Versão antiga (uma compra só, sem conta na nuvem): vira a primeira compra da lista
+    // e fica marcada para subir para a conta que entrar.
+    const legacy = parsePurchase(saved.purchase as Record<string, unknown>, now);
+    if (legacy) {
+      next.purchases = [legacy];
+      next.dirty = Object.fromEntries([`p:${legacy.id}`, ...legacy.items.map((i) => `i:${i.id}`)].map((k) => [k, 1]));
+    }
   }
   return next;
 }
 
-const newId = () => Math.random().toString(36).slice(2, 10);
+// ---------------------------------------------------------------------------
+// Mudanças nas compras: atualizam a lista, marcam o que precisa subir e avisam a sincronização.
+
+const markDirty = (keys: RecordKey[]): State['dirty'] => {
+  const dirty = { ...state.dirty };
+  for (const key of keys) dirty[key] = ++version + Date.now();
+  return dirty;
+};
+
+const commitPurchases = (purchases: Purchase[], changed: RecordKey[], removed: RecordKey[] = []) => {
+  const dirty = markDirty(changed);
+  for (const key of removed) delete dirty[key];
+  setState({ purchases, dirty, deleted: removed.length ? [...state.deleted, ...removed] : state.deleted });
+  changeListeners.forEach((l) => l());
+};
+
+const updatePurchase = (id: string, change: (p: Purchase) => Purchase, changed: RecordKey[] = []) => {
+  const now = Date.now();
+  commitPurchases(
+    state.purchases.map((p) => (p.id === id ? { ...change(p), updatedAt: now } : p)),
+    [`p:${id}`, ...changed],
+  );
+};
 
 const updateItem = (id: string, change: (item: Item) => Item) => {
-  if (!state.purchase) return;
-  setState({ purchase: { ...state.purchase, items: state.purchase.items.map((i) => (i.id === id ? change(i) : i)) } });
+  const purchase = state.purchases.find((p) => p.items.some((i) => i.id === id));
+  if (!purchase) return;
+  const now = Date.now();
+  updatePurchase(
+    purchase.id,
+    (p) => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...change(i), updatedAt: now } : i)) }),
+    [`i:${id}`],
+  );
 };
 
 export const actions = {
@@ -145,11 +273,15 @@ export const actions = {
     setState({ appearance });
   },
   /**
-   * Sai da conta. A aparência é do aparelho e fica. A compra também fica: enquanto ela
-   * não é guardada no Supabase (fase B), este aparelho tem a única cópia.
+   * Sai da conta. A aparência é do aparelho e fica. Sem conta na nuvem (modo simulado),
+   * as compras também ficam: este aparelho tem a única cópia. Com conta, elas já estão
+   * no Supabase (a sincronização tenta subir o que falta antes de sair) e voltam ao entrar.
    */
-  signOut() {
-    setState({ ...INITIAL, appearance: state.appearance, purchase: state.purchase });
+  signOut(keepPurchases: boolean) {
+    const keep = keepPurchases
+      ? { purchases: state.purchases, ownerId: state.ownerId, dirty: state.dirty, deleted: state.deleted }
+      : {};
+    setState({ ...INITIAL, appearance: state.appearance, ...keep });
   },
   /** Exclui a conta: apaga tudo o que está guardado no aparelho. */
   deleteAccount() {
@@ -157,16 +289,32 @@ export const actions = {
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
   },
   createPurchase(name: string, budgetCents: number) {
-    setState({ purchase: { id: newId(), name, budgetCents, items: [] } });
+    const now = Date.now();
+    const purchase: Purchase = {
+      id: newId(),
+      name,
+      budgetCents,
+      status: 'planning',
+      scheduledAt: null,
+      checkoutCents: null,
+      finishedAt: null,
+      items: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`]);
   },
-  addItem(item: Omit<Item, 'id' | 'inCart'>) {
-    if (!state.purchase) return;
-    const next: Item = { ...item, id: newId(), inCart: false };
-    setState({ purchase: { ...state.purchase, items: [...state.purchase.items, next] } });
+  addItem(purchaseId: string, item: Pick<Item, 'name' | 'quantity' | 'unitPriceCents'> & { category?: string | null }) {
+    const now = Date.now();
+    const next: Item = { category: null, ...item, id: newId(), inCart: false, createdAt: now, updatedAt: now };
+    updatePurchase(purchaseId, (p) => ({ ...p, items: [...p.items, next] }), [`i:${next.id}`]);
   },
   /** Tela 11: confirma quantidade e preço e põe no carrinho (vai para o topo). */
   putInCart(id: string, quantity: number, unitPriceCents: number) {
     updateItem(id, (i) => ({ ...i, quantity, unitPriceCents, inCart: true, cartAt: Date.now() }));
+    // O primeiro item no carrinho marca que a compra começou.
+    const purchase = state.purchases.find((p) => p.items.some((i) => i.id === id));
+    if (purchase?.status === 'planning') updatePurchase(purchase.id, (p) => ({ ...p, status: 'shopping' }));
   },
   /** Tela 11, item do carrinho: corrige quantidade e preço sem mudar a ordem. */
   updateCartItem(id: string, quantity: number, unitPriceCents: number) {
@@ -175,11 +323,40 @@ export const actions = {
   returnToPending(id: string) {
     updateItem(id, (i) => ({ ...i, inCart: false, cartAt: undefined }));
   },
-  /** Tela 13: sem histórico no MVP, concluir apaga a compra. */
-  concludePurchase() {
-    setState({ purchase: null });
+  /** Tela 13: a compra vira finalizada e sai do Início (o histórico chega na etapa 2). */
+  concludePurchase(id: string) {
+    const now = Date.now();
+    updatePurchase(id, (p) => ({ ...p, status: 'done', finishedAt: now }));
+  },
+
+  // Usadas pela sincronização (src/lib/sync.ts).
+
+  /** Esta conta passa a ser dona das compras guardadas no aparelho. */
+  adoptPurchases(ownerId: string) {
+    if (state.ownerId === ownerId) return;
+    if (state.ownerId === null) setState({ ownerId });
+    // Compras de outra conta que ficaram no aparelho não sobem para esta.
+    else setState({ ownerId, purchases: [], dirty: {}, deleted: [] });
+  },
+  /** O que subiu: limpa as marcas que não mudaram desde o envio. */
+  pushed(sent: State['dirty'], deleted: RecordKey[]) {
+    const dirty = { ...state.dirty };
+    for (const [key, v] of Object.entries(sent) as [RecordKey, number][]) if (dirty[key] === v) delete dirty[key];
+    setState({ dirty, deleted: state.deleted.filter((k) => !deleted.includes(k)) });
+  },
+  /** O que veio do Supabase, já misturado com o que ainda não subiu (sync.ts). */
+  pulled(purchases: Purchase[]) {
+    setState({ purchases });
   },
 };
+
+// ---------------------------------------------------------------------------
+// Leituras.
+
+/** A compra aberta no Início: a mais recente em montagem ou comprando. */
+export function activePurchase(s: State): Purchase | null {
+  return s.purchases.find((p) => p.status === 'planning' || p.status === 'shopping') ?? null;
+}
 
 /** Gasto = soma dos itens no carrinho que têm preço. */
 export function spentCents(purchase: Purchase): number {
@@ -191,7 +368,7 @@ export function spentCents(purchase: Purchase): number {
 
 /** Pendentes na ordem em que foram adicionados. */
 export function pendingItems(purchase: Purchase): Item[] {
-  return purchase.items.filter((i) => !i.inCart);
+  return purchase.items.filter((i) => !i.inCart).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 /** No carrinho, o último colocado primeiro. */

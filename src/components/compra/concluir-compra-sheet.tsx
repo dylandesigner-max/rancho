@@ -6,7 +6,7 @@ import { pendingItems, spentCents, type Purchase } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
 // Tela 13 · Concluir compra (Figma: Prototype → 13 · Concluir compra).
-// Sem histórico no MVP: concluir apaga a compra (decisão de 16/10).
+// Concluir: a compra vira finalizada e sai do Início (fica guardada para o histórico da etapa 2).
 
 type ConcluirCompraSheetProps = {
   visible: boolean;

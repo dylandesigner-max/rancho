@@ -1,4 +1,4 @@
-# Supabase: contas reais (fase A)
+# Supabase: contas (fase A) e compras na nuvem (fase B)
 
 O app já está pronto para usar o Supabase. **Enquanto as chaves não forem configuradas, ele continua no modo simulado de antes** (qualquer e-mail entra), então nada quebra no site publicado.
 
@@ -12,7 +12,7 @@ O app já está pronto para usar o Supabase. **Enquanto as chaves não forem con
 | Foto de perfil | Storage, bucket **privado** `avatars` (`<id da conta>/avatar.jpg`) |
 | Excluir conta (tela 16) | Função `delete_account()` |
 
-Fica para a **fase B** (depois dos esboços da V2): a compra no Supabase e a sincronização entre aparelhos. Até lá, a compra continua só no aparelho. Por isso "Sair" não apaga a compra.
+A **fase B** (etapa 1 da V2) guarda as compras na conta: veja a seção [Fase B](#fase-b-compras-na-nuvem) no fim.
 
 **Segurança:** cada pessoa só lê e altera o próprio perfil e a própria foto. Isso é garantido pelas regras do banco (RLS) no arquivo `supabase/migrations/20261016000000_contas.sql`, não pelo app.
 
@@ -81,3 +81,38 @@ O ambiente na nuvem do Claude bloqueia o Supabase por padrão. Para liberar: nas
 ## Limitações conhecidas
 - **App nativo (Expo Go):** o link de "Esqueci a senha" abre a versão web. O PWA é o alvo desta fase.
 - **Sem internet:** entrar e criar conta precisam de conexão. Nome e foto alterados sem internet ficam marcados e sobem quando o app abrir com conexão. Excluir conta precisa de internet.
+
+---
+
+## Fase B: compras na nuvem
+
+As compras e seus itens passam a ficar na conta: abrem em qualquer aparelho e não se perdem ao apagar o app.
+
+| Parte | Onde fica no Supabase |
+|---|---|
+| Compras (nome, orçamento, situação, agenda, valor do caixa) | Tabela `purchases` |
+| Itens (nome, categoria, quantidade, preço, no carrinho) | Tabela `purchase_items` |
+
+**Segurança:** cada pessoa só lê e altera as próprias compras e os itens delas (RLS em `supabase/migrations/20261203000000_compras.sql`). Excluir a conta apaga as compras junto.
+
+### Como funciona no app
+- O app mostra e altera sempre o que está no aparelho; nada espera a rede (no mercado sem sinal, tudo funciona).
+- Cada mudança fica marcada e sobe uns segundos depois, quando o app volta para a tela ou quando a internet volta (`src/lib/sync.ts`).
+- Na mesma sincronização, o app baixa as compras da conta: o que ainda não subiu vale o do aparelho; o resto vale o da nuvem (mudanças feitas em outro aparelho).
+- **A compra que já estava no aparelho sobe sozinha** para a primeira conta que entrar.
+- **Sair:** o app tenta subir o que falta (até 4 s) e limpa as compras do aparelho; ao entrar de novo, elas voltam da nuvem. Se algo não subiu (sem internet), elas ficam no aparelho até essa conta entrar de novo. Outra conta que entre no mesmo aparelho não vê nem herda essas compras.
+- Sem a tabela criada no Supabase, nada quebra: as mudanças ficam marcadas no aparelho até a migração ser rodada.
+
+### Passo a passo (uma vez)
+1. Supabase → **SQL Editor** → **New query**.
+2. Cole o conteúdo inteiro de `supabase/migrations/20261203000000_compras.sql` e clique em **Run**. Deve aparecer "Success".
+3. Em **Table Editor** surgem `purchases` e `purchase_items`.
+
+Não precisa mexer em chaves nem na Cloudflare.
+
+### Como testar no iPhone
+1. Abra o app (já com a versão nova): a compra em andamento continua lá. Em **Table Editor → purchases** ela aparece com seus itens em `purchase_items`.
+2. Adicione um item e ponha outro no carrinho: em alguns segundos a mudança aparece no Table Editor.
+3. **Modo avião** no mercado: mexa na compra, saia do modo avião e volte para o app: tudo sobe.
+4. Abra o app em outro aparelho (ou no computador) com a mesma conta: a compra aparece igual.
+5. **Concluir compra**: o Início volta ao vazio e a compra fica em `purchases` com `status = done` (o histórico chega na etapa 2).

@@ -8,7 +8,7 @@ import { AdicionarItemSheet } from '@/components/compra/adicionar-item-sheet';
 import { ColocarNoCarrinhoSheet } from '@/components/compra/colocar-no-carrinho-sheet';
 import { BudgetSummary, Button, Divider, EmptyState, ItemRow, Tabs, TopBar } from '@/components/onda';
 import { formatBRL, subtotal } from '@/lib/money';
-import { actions, cartItems, pendingItems, spentCents, useStore, type Item } from '@/lib/store';
+import { actions, activePurchase, cartItems, pendingItems, spentCents, useStore, type Item } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
 // Tela 8 · Compra (lista vazia) e tela 10 · Compra em andamento
@@ -23,7 +23,7 @@ const itemTotal = (i: Item) => (i.unitPriceCents != null ? formatBRL(subtotal(i.
 
 export default function Compra() {
   const { color } = useOnda();
-  const purchase = useStore((s) => s.purchase);
+  const purchase = useStore(activePurchase);
   const [adding, setAdding] = useState(false);
   const [aba, setAba] = useState<Aba>('pendentes');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export default function Compra() {
         visible={adding}
         onClose={() => setAdding(false)}
         onAdd={(item) => {
-          actions.addItem(item);
+          actions.addItem(purchase.id, item);
           setAdding(false);
           setAba('pendentes');
         }}

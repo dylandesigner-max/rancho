@@ -122,7 +122,8 @@ src/components/auth/   AuthLayout, AuthHeader, TextLink
 src/components/compra/ folhas Nova compra, Adicionar item, Colocar no carrinho, Concluir compra
 src/components/perfil/ Grupo (título + cartão de linhas)
 src/components/splash/ animação da Splash
-src/lib/               auth (Supabase ou simulado), supabase, profile, store (salvo no aparelho), money,
+src/lib/               auth (Supabase ou simulado), supabase, profile, store (salvo no aparelho),
+                       sync (compras na nuvem), id (UUID), money,
                        validation, notice, pwa,
                        session (sair → Boas-vindas), photo-draft (foto à espera do recorte)
 src/theme/onda/        tokens gerados + fontes + useOnda()
@@ -148,6 +149,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 ### 5.3 Contas e dados
 
+- **Compras na nuvem (Supabase, fase B):** `src/lib/store.ts` guarda a lista de compras no aparelho e marca o que mudou; `src/lib/sync.ts` sobe e baixa (tabelas `purchases` e `purchase_items`). Ids UUID criados no aparelho (`src/lib/id.ts`). A compra aberta no Início é `activePurchase` (a mais recente em montagem ou comprando).
 - **Contas (Supabase, fase A):** `src/lib/auth.ts` usa o Supabase quando há `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no build (cliente em `src/lib/supabase.ts`; perfil e foto em `src/lib/profile.ts`; banco em `supabase/migrations/`). Passo a passo em [`docs/supabase.md`](docs/supabase.md). **Sem as chaves, cai no modo simulado:** qualquer e-mail entra; e-mails com "erro" simulam falha (ex.: `erro@rancho.app`).
 - **Teste sem o Supabase real:** build com URL falsa + respostas simuladas no Playwright (o ambiente da nuvem bloqueia `*.supabase.co`). `npm run build:web` limpa o cache do bundler (`--clear`) para não levar chaves de um build anterior.
 - **Dados:** `src/lib/store.ts` guarda usuário e compra **no aparelho** (AsyncStorage; na web, `localStorage`), chave `rancho/estado/v1`. Guarda também e-mail, foto (data URI JPEG 512 px) e aparência. Quem já entrou abre direto no Início. Sair limpa a conta mas mantém a compra e a aparência (a compra só existe no aparelho até a fase B); excluir apaga tudo. Nome e foto alterados sem internet ficam em `pendingProfile` e sobem depois.
@@ -156,6 +158,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Etapa 1 (código): compras na nuvem** (Supabase fase B). Tabelas `purchases` (situação: agendada, em montagem, comprando, finalizada; agenda e valor do caixa já previstos) e `purchase_items` (com categoria), RLS por dono. O aparelho continua sendo a fonte do que aparece na tela; a sincronização (`src/lib/sync.ts`) sobe as marcas e baixa as compras da conta. A compra antiga do aparelho sobe sozinha. **Concluir agora guarda a compra como finalizada** (antes apagava); o Início segue igual até a etapa 2. Sair limpa as compras do aparelho quando tudo já subiu. |
 | 3/12 | **Plano da V2 aprovado** (8 etapas, cada uma Figma → aprovação → código → PR): 0 ajustes da plataforma · 1 compras na nuvem (Supabase fase B) · 2 Início com lista de compras + histórico · 3 montagem → no mercado, com categorias e sugestões · 4 fechamento com valor do caixa e gauge · 5 dashboard por categoria · 6 agenda, lembretes e push · 7 parceiros. Decisões: **ping automático diário** no Supabase (cron da Cloudflare) em vez do plano Pro; **várias compras em andamento** ao mesmo tempo; **categorias fixas do app**, cada uma com sugestões; gauge = **orçamento vs. caixa** (dentro do orçamento = 100%; acima cai na proporção); dashboard **por compra** (fechamento e histórico). Histórico e compra compartilhada deixam de estar fora do escopo. |
 | 3/12 | **Etapa 0 (código):** sem zoom ao tocar nos campos (`maximum-scale=1`; campos já em 16 px); folha sobe com o teclado e arrasta para fechar; Meu perfil entra pela direita (web: animação na tela; app: `slide_from_right` no Stack); Worker da Cloudflare (`worker/index.js`) consulta o Supabase todo dia às 06:17 UTC. Convite para instalar o app: **modal central** (pedido do designer, não folha), com o ícone do app no topo; iPhone mostra os passos do Safari, Android chama o instalador do Chrome. Só no navegador do celular, no Início, uma vez por abertura; "Agora não" não mostra mais. |
 | 14/10 | Expo + TypeScript; repositório público. |
@@ -201,14 +204,14 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 - **Pronto (15/10):** manifesto, metas do iOS, ícones provisórios, dados no aparelho, abrir offline (service worker) e config da Cloudflare. Detalhes e passo a passo em [`docs/pwa.md`](docs/pwa.md).
 - **Publicado (15/10):** https://rancho.dylan-dsgner.workers.dev, projeto da Cloudflare ligado ao GitHub (build `npm run build:web`, deploy `npx wrangler deploy`). Build ok.
 - **Testado no iPhone (16/10):** instalação, uso offline e contas reais.
-- **Falta:** desenhar o ícone do app no Figma. Depois: sincronização da compra (Supabase fase B).
+- **Falta:** desenhar o ícone do app no Figma.
 
 ## 9. Próximos passos
 
 Plano da V2 (aprovado em 3/12; decisões na seção 6):
 
-1. **Etapa 0, ajustes da plataforma:** pronta no código. Falta testar no iPhone (zoom, teclado na folha, arrastar, perfil, convite de instalar) e conferir o ping do Supabase nos Logs da Cloudflare depois do deploy.
-2. **Etapa 1, compras na nuvem** (Supabase fase B, com fila offline).
+1. **Etapa 0, ajustes da plataforma:** no ar. Falta testar no iPhone (zoom, teclado na folha, arrastar, perfil, convite de instalar) e conferir o ping do Supabase nos Logs da Cloudflare.
+2. **Etapa 1, compras na nuvem:** pronta no código. **Falta o designer rodar a migração `20261203000000_compras.sql` no SQL Editor** (passo a passo em `docs/supabase.md`, Fase B) e testar no iPhone.
 3. **Etapa 2, Início e histórico:** 3 compras mais recentes com selo (Agendada, Em andamento, Finalizada), "Ver histórico", segurar = Excluir / Usar como modelo.
 4. **Etapa 3, montar e comprar:** Montagem (categorias + sugestões) → No mercado (Pendentes / No carrinho; Concluir no fim de No carrinho).
 5. **Etapa 4, fechamento:** valor do caixa + gauge.

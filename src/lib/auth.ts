@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { fetchProfile, removeAvatar, syncProfile } from './profile';
 import { actions, getState } from './store';
+import { flushPurchases, startPurchaseSync, syncPurchases } from './sync';
 import { supabase } from './supabase';
 
 // Contas. Com as chaves do Supabase configuradas (src/lib/supabase.ts), tudo é real:
@@ -63,6 +64,8 @@ function failure(error: unknown, fallback: AuthFailure = 'unknown'): AuthResult 
 async function rememberUser(userId: string, email: string, fallbackName: string) {
   const profile = await fetchProfile(userId).catch(() => ({ name: '', photoUri: null }));
   actions.signIn(profile.name || fallbackName, email, profile.photoUri);
+  // Traz as compras da conta (e sobe as que já estavam no aparelho).
+  void syncPurchases();
 }
 
 export async function signIn(email: string, password: string): Promise<AuthResult> {
@@ -98,6 +101,7 @@ export async function signUp(name: string, email: string, password: string): Pro
     // Conta criada, mas o projeto ainda exige confirmar o e-mail (Confirm email ligado).
     if (!data.session) return { ok: false, reason: 'email-not-confirmed' };
     actions.signIn(name, data.user.email ?? email);
+    void syncPurchases();
     return { ok: true };
   } catch (error) {
     return failure(error);
@@ -140,10 +144,18 @@ export async function updatePassword(password: string): Promise<AuthResult> {
   }
 }
 
-/** Sai da conta (tela 14). Funciona mesmo sem internet. */
+/**
+ * Sai da conta (tela 14). Funciona mesmo sem internet: antes, tenta subir as compras.
+ * Se algo não subiu, as compras ficam no aparelho e sobem quando esta conta entrar de novo.
+ */
 export async function signOut(): Promise<void> {
-  actions.signOut();
-  if (!simulated) await supabase!.auth.signOut({ scope: 'local' }).catch(() => {});
+  if (simulated) {
+    actions.signOut(true);
+    return;
+  }
+  const synced = await flushPurchases();
+  actions.signOut(!synced);
+  await supabase!.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /** Exclui a conta de verdade (tela 16): foto, perfil e login. Precisa de internet. */
@@ -169,13 +181,14 @@ export async function deleteAccount(): Promise<AuthResult> {
  */
 export async function initAuth(): Promise<void> {
   if (simulated) return;
+  startPurchaseSync();
   supabase!.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') router.replace('/nova-senha');
   });
   const { data } = await supabase!.auth.getSession();
   if (!data.session) {
-    // Sem sessão (ou dado do modo simulado antigo): pede login de novo. A compra fica.
-    if (getState().userName) actions.signOut();
+    // Sem sessão (ou dado do modo simulado antigo): pede login de novo. As compras ficam.
+    if (getState().userName) actions.signOut(true);
     return;
   }
   const user = data.session.user;
@@ -184,6 +197,7 @@ export async function initAuth(): Promise<void> {
     await rememberUser(user.id, email, nameFromEmail(email));
   }
   await syncProfile();
+  void syncPurchases();
 }
 
 /** Texto do erro para mostrar no campo, por motivo. */
