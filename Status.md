@@ -92,7 +92,7 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | Checkbox (false, true) | 54:16 | Linha inteira tocável. |
 | Avatar (Size: Small, Large · Content: Initial, Photo) | 136:62 | Small: círculo 40 / toque 44. Large: 120, com selo de câmera opcional. Photo: foto em círculo com contorno `border/default`. (A variante Small/Initial manteve o id 65:15.) |
 | EmptyState | 65:18 | Círculo 96 `bg/brand-subtle` + contorno 2 `border/brand-subtle`. |
-| SheetHeader / BottomSheet | 74:20 | Alça, título, fechar; folha `bg/surface` com cantos `radius/xl` sobre `bg/overlay`. |
+| SheetHeader / BottomSheet | 74:20 | Alça, título, fechar; folha `bg/surface` com cantos `radius/xl` sobre `bg/overlay`. Sobe com o teclado (na web, pelo `visualViewport`); arrastar a alça para baixo fecha (passou da metade ou gesto rápido). |
 | AmountField (Default, Focus, Filled) | 74:51 | Mesmas medidas do TextField; "R$" fixo; digitação a partir dos centavos. |
 | TopBar | 82:24 | Voltar + título opcional (Heading/Medium). |
 | ProgressBar | 82:51 | Trilho `bg/subtle`, preenchimento **`bg/accent` (laranja)**. |
@@ -155,6 +155,8 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Plano da V2 aprovado** (8 etapas, cada uma Figma → aprovação → código → PR): 0 ajustes da plataforma · 1 compras na nuvem (Supabase fase B) · 2 Início com lista de compras + histórico · 3 montagem → no mercado, com categorias e sugestões · 4 fechamento com valor do caixa e gauge · 5 dashboard por categoria · 6 agenda, lembretes e push · 7 parceiros. Decisões: **ping automático diário** no Supabase (cron da Cloudflare) em vez do plano Pro; **várias compras em andamento** ao mesmo tempo; **categorias fixas do app**, cada uma com sugestões; gauge = **orçamento vs. caixa** (dentro do orçamento = 100%; acima cai na proporção); dashboard **por compra** (fechamento e histórico). Histórico e compra compartilhada deixam de estar fora do escopo. |
+| 3/12 | **Etapa 0 (código):** sem zoom ao tocar nos campos (`maximum-scale=1`; campos já em 16 px); folha sobe com o teclado e arrasta para fechar; Meu perfil entra pela direita (web: animação na tela; app: `slide_from_right` no Stack); Worker da Cloudflare (`worker/index.js`) consulta o Supabase todo dia às 06:17 UTC. Falta o convite para instalar o app (Figma primeiro). |
 | 14/10 | Expo + TypeScript; repositório público. |
 | 14/10 | Paleta = seção **Branding** do Figma (não as paletas do ChatGPT); escalas tonais geradas em OKLCH com as cores da marca fixas. |
 | 14/10 | Âmbar e vermelho para alertas de orçamento; laranja fica como cor de marca. |
@@ -202,8 +204,15 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 ## 9. Próximos passos
 
-1. **V2:** o designer compartilha os esboços de ideação → planejamento num documento didático para aprovação → Figma → código (mesmo processo). A fase B do Supabase (compra na nuvem) nasce desse plano.
-2. Lacunas ainda sem desenho: **estado vazio das abas** (hoje texto provisório), editar nome/orçamento da compra, textos de Termos e Privacidade.
-3. Ícone do app no Figma (PWA e nativo ainda provisórios).
-4. E-mails do Supabase em português: exige SMTP próprio (hoje o de "Esqueci a senha" chega em inglês).
-5. Depois: login com Google.
+Plano da V2 (aprovado em 3/12; decisões na seção 6):
+
+1. **Etapa 0, ajustes da plataforma:** feitos no código (falta testar no iPhone: zoom, teclado na folha, arrastar, perfil). Falta o **convite para instalar o app** (folha no Safari com o passo a passo; some depois de instalado ou de "Agora não"): Figma → aprovação → código.
+2. **Etapa 1, compras na nuvem** (Supabase fase B, com fila offline).
+3. **Etapa 2, Início e histórico:** 3 compras mais recentes com selo (Agendada, Em andamento, Finalizada), "Ver histórico", segurar = Excluir / Usar como modelo.
+4. **Etapa 3, montar e comprar:** Montagem (categorias + sugestões) → No mercado (Pendentes / No carrinho; Concluir no fim de No carrinho).
+5. **Etapa 4, fechamento:** valor do caixa + gauge.
+6. **Etapa 5, dashboard por categoria.**
+7. **Etapa 6, agenda, lembretes (2 dias, 1 dia, 1 hora, 30 min) e push.**
+8. **Etapa 7, parceiros.**
+
+Fora do plano, ainda pendente: ícone do app no Figma; e-mails do Supabase em português (SMTP próprio); login com Google; textos de Termos e Privacidade.

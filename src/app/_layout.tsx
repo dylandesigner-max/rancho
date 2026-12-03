@@ -57,8 +57,10 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: color.bg.canvas },
-        }}
-      />
+        }}>
+        {/* Meu perfil entra pela direita. Na web, a animação fica na própria tela (useSlideIn). */}
+        <Stack.Screen name="(app)/perfil" options={{ animation: 'slide_from_right' }} />
+      </Stack>
       {updateReady && !updateDismissed && splashDone ? (
         <UpdateBanner onUpdate={applyUpdate} onDismiss={() => setUpdateDismissed(true)} />
       ) : null}

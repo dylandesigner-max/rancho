@@ -15,6 +15,7 @@ Sem App Store nem Mac, o Rancho roda no iPhone como **PWA**: um site que se inst
 | Abrir sem internet (service worker gerado a cada build) | `scripts/build-pwa.mjs` → `dist/sw.js`, registrado em `src/lib/pwa.web.ts` |
 | Cabeçalhos de cache da Cloudflare | `public/_headers` |
 | Configuração da Cloudflare | `wrangler.jsonc` |
+| Ping diário no Supabase (para o projeto grátis não pausar) | `worker/index.js` + `worker/config.json` (gerado no build por `scripts/build-worker.mjs`) |
 
 ## Comandos
 
@@ -35,6 +36,8 @@ npm run preview:web  # build + servidor local em http://localhost:8081
 3. Salve e faça o primeiro deploy. O endereço sai como `rancho.<sua-conta>.workers.dev` (dá para ligar um domínio próprio depois).
 
 A partir daí, **cada merge na `main` publica sozinho**. Branches de PR podem gerar versões de prévia, se ativadas no painel.
+
+O `wrangler.jsonc` também liga uma tarefa agendada (`triggers.crons`): todo dia às 06:17 (UTC) o Worker consulta a tabela `profiles` do Supabase com a chave publicável, para o projeto do plano grátis não ser pausado por falta de uso. O endereço e a chave saem das mesmas variáveis de build `EXPO_PUBLIC_SUPABASE_*`; sem elas o ping não faz nada. Os registros aparecem no painel da Cloudflare → projeto **rancho** → **Logs** (procure "Ping no Supabase").
 
 > Alternativa equivalente: Cloudflare **Pages** com o mesmo build command e pasta de saída `dist`. O `_headers` funciona nos dois.
 

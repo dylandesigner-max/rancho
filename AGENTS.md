@@ -49,7 +49,7 @@ App de compra do mês (planejar → comprar → aprender). Leia `docs/product-br
 - Textos de interface em português do Brasil.
 - Valores monetários em centavos inteiros (nunca float) — ex.: 12 × R$ 5,99 = R$ 71,88.
 - Cores, tipografia, espaçamentos e raios vêm do Onda (`@/theme/onda`): `useOnda()` dá as cores do modo atual (Light/Dark); `text`, `space` e `radius` são estáticos. Nunca use hex solto nem primitivas direto nas telas.
-- MVP enxuto: não construir lista compartilhada, inventário ou histórico sem decisão explícita.
+- Escopo da V2 = plano aprovado em 3/12 (ver `Status.md`, seções 6 e 9): histórico, várias compras e parceiros entram na ordem das etapas. Fora dele (ex.: inventário), só com decisão explícita.
 - É um case de portfólio: não apresentar hipóteses como resultados validados.
 
 ## Processo de design → código
