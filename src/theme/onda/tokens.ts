@@ -75,6 +75,30 @@ export const primitives = {
   },
   "base": {
     "white": "#FFFFFF"
+  },
+  "blue": {
+    "100": "#DBEAFE",
+    "300": "#93C5FD",
+    "600": "#2563EB",
+    "900": "#1E3A8A"
+  },
+  "purple": {
+    "100": "#EDE9FE",
+    "300": "#C4B5FD",
+    "600": "#7C3AED",
+    "900": "#4C1D95"
+  },
+  "teal": {
+    "100": "#CCFBF1",
+    "300": "#5EEAD4",
+    "600": "#0D9488",
+    "900": "#134E4A"
+  },
+  "pink": {
+    "100": "#FCE7F3",
+    "300": "#F9A8D4",
+    "600": "#DB2777",
+    "900": "#831843"
   }
 } as const;
 
@@ -131,6 +155,44 @@ export type ColorTokens = {
     "danger": string;
     "brandSubtle": string;
   };
+  "category": {
+    "hortifruti": {
+      "bg": string;
+      "icon": string;
+    };
+    "carnes": {
+      "bg": string;
+      "icon": string;
+    };
+    "laticinios": {
+      "bg": string;
+      "icon": string;
+    };
+    "padaria": {
+      "bg": string;
+      "icon": string;
+    };
+    "mercearia": {
+      "bg": string;
+      "icon": string;
+    };
+    "bebidas": {
+      "bg": string;
+      "icon": string;
+    };
+    "limpeza": {
+      "bg": string;
+      "icon": string;
+    };
+    "higiene": {
+      "bg": string;
+      "icon": string;
+    };
+    "outros": {
+      "bg": string;
+      "icon": string;
+    };
+  };
 };
 
 export const color: { light: ColorTokens; dark: ColorTokens } = {
@@ -186,6 +248,44 @@ export const color: { light: ColorTokens; dark: ColorTokens } = {
       "focus": "#548C00",
       "danger": "#D22539",
       "brandSubtle": "#70BA0066"
+    },
+    "category": {
+      "hortifruti": {
+        "bg": "#E1F7CF",
+        "icon": "#548C00"
+      },
+      "carnes": {
+        "bg": "#FBEAE9",
+        "icon": "#D22539"
+      },
+      "laticinios": {
+        "bg": "#DBEAFE",
+        "icon": "#2563EB"
+      },
+      "padaria": {
+        "bg": "#FDECD5",
+        "icon": "#C6870F"
+      },
+      "mercearia": {
+        "bg": "#FEE9E2",
+        "icon": "#F45F1C"
+      },
+      "bebidas": {
+        "bg": "#EDE9FE",
+        "icon": "#7C3AED"
+      },
+      "limpeza": {
+        "bg": "#CCFBF1",
+        "icon": "#0D9488"
+      },
+      "higiene": {
+        "bg": "#FCE7F3",
+        "icon": "#DB2777"
+      },
+      "outros": {
+        "bg": "#E8E2D5",
+        "icon": "#88766C"
+      }
     }
   },
   dark: {
@@ -240,6 +340,44 @@ export const color: { light: ColorTokens; dark: ColorTokens } = {
       "focus": "#8EE20F",
       "danger": "#ED9693",
       "brandSubtle": "#8EE20F66"
+    },
+    "category": {
+      "hortifruti": {
+        "bg": "#033A26",
+        "icon": "#8EE20F"
+      },
+      "carnes": {
+        "bg": "#5D0A14",
+        "icon": "#ED9693"
+      },
+      "laticinios": {
+        "bg": "#1E3A8A",
+        "icon": "#93C5FD"
+      },
+      "padaria": {
+        "bg": "#432B02",
+        "icon": "#FCBE63"
+      },
+      "mercearia": {
+        "bg": "#571701",
+        "icon": "#FA916A"
+      },
+      "bebidas": {
+        "bg": "#4C1D95",
+        "icon": "#C4B5FD"
+      },
+      "limpeza": {
+        "bg": "#134E4A",
+        "icon": "#5EEAD4"
+      },
+      "higiene": {
+        "bg": "#831843",
+        "icon": "#F9A8D4"
+      },
+      "outros": {
+        "bg": "#473632",
+        "icon": "#D5C9B7"
+      }
     }
   },
 };

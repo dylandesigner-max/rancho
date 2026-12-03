@@ -79,9 +79,9 @@ export default function CompraFinalizada() {
         visible={templating}
         template={purchase}
         onClose={() => setTemplating(false)}
-        onCreate={(name, budgetCents) => {
+        onCreate={(name, budgetCents, mode) => {
           setTemplating(false);
-          const newId = actions.createPurchase(name, budgetCents, purchase);
+          const newId = actions.createPurchase(name, budgetCents, mode, purchase);
           router.push({ pathname: '/compra', params: { id: newId } });
         }}
       />

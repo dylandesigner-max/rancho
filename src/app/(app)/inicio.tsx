@@ -87,8 +87,8 @@ export default function Inicio() {
         key={sheetKey}
         visible={creating}
         onClose={() => setCreating(false)}
-        onCreate={(purchaseName, budgetCents) => {
-          const id = actions.createPurchase(purchaseName, budgetCents);
+        onCreate={(purchaseName, budgetCents, mode) => {
+          const id = actions.createPurchase(purchaseName, budgetCents, mode);
           setCreating(false);
           router.push({ pathname: '/compra', params: { id } });
         }}

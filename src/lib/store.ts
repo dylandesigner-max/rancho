@@ -45,6 +45,9 @@ export type Purchase = {
 /** Aparência escolhida em Meu perfil (tela 14c). "system" segue o aparelho. */
 export type Appearance = 'system' | 'light' | 'dark';
 
+/** Como a pessoa quer comprar (V2 · 07): montar a lista antes ou listar enquanto compra. */
+export type BuyingMode = 'plan' | 'shop';
+
 /** Chaves de registro para a sincronização: `p:<id>` (compra) ou `i:<id>` (item). */
 export type RecordKey = `p:${string}` | `i:${string}`;
 
@@ -54,6 +57,8 @@ type State = {
   /** Foto de perfil como data URI (JPEG reduzido). null = usa a inicial do nome. */
   photoUri: string | null;
   appearance: Appearance;
+  /** Última escolha na Nova compra (preferência deste aparelho). */
+  buyingMode: BuyingMode;
   /** O que mudou no perfil e ainda falta enviar ao Supabase (ver profile.ts). */
   pendingProfile: { name: boolean; photo: boolean };
   /** Compras da conta, da mais recente para a mais antiga. */
@@ -72,6 +77,7 @@ const INITIAL: State = {
   userEmail: null,
   photoUri: null,
   appearance: 'system',
+  buyingMode: 'plan',
   pendingProfile: { name: false, photo: false },
   purchases: [],
   ownerId: null,
@@ -194,6 +200,7 @@ function parseSaved(raw: string): Partial<State> {
   if (typeof saved.userEmail === 'string') next.userEmail = saved.userEmail;
   if (typeof saved.photoUri === 'string') next.photoUri = saved.photoUri;
   if (saved.appearance === 'light' || saved.appearance === 'dark') next.appearance = saved.appearance;
+  if (saved.buyingMode === 'shop') next.buyingMode = 'shop';
   const pending = saved.pendingProfile;
   if (pending && typeof pending === 'object') next.pendingProfile = { name: !!pending.name, photo: !!pending.photo };
   if (typeof saved.ownerId === 'string') next.ownerId = saved.ownerId;
@@ -281,15 +288,18 @@ export const actions = {
     const keep = keepPurchases
       ? { purchases: state.purchases, ownerId: state.ownerId, dirty: state.dirty, deleted: state.deleted }
       : {};
-    setState({ ...INITIAL, appearance: state.appearance, ...keep });
+    setState({ ...INITIAL, appearance: state.appearance, buyingMode: state.buyingMode, ...keep });
   },
   /** Exclui a conta: apaga tudo o que está guardado no aparelho. */
   deleteAccount() {
     setState(INITIAL);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
   },
-  /** Cria a compra (tela 7) e devolve o id. Com `template`, copia a lista: tudo em Pendentes, sem preço. */
-  createPurchase(name: string, budgetCents: number, template?: Purchase): string {
+  /**
+   * Cria a compra (tela 7) e devolve o id. `mode`: "plan" abre a Montagem; "shop" já começa
+   * No mercado. Com `template`, copia a lista: tudo em Pendentes, sem preço.
+   */
+  createPurchase(name: string, budgetCents: number, mode: BuyingMode = 'plan', template?: Purchase): string {
     const now = Date.now();
     const items: Item[] = (template ? inListOrder(template) : []).map((i, index) => ({
       id: newId(),
@@ -305,7 +315,7 @@ export const actions = {
       id: newId(),
       name,
       budgetCents,
-      status: 'planning',
+      status: mode === 'shop' ? 'shopping' : 'planning',
       scheduledAt: null,
       checkoutCents: null,
       finishedAt: null,
@@ -314,7 +324,12 @@ export const actions = {
       updatedAt: now,
     };
     commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`, ...items.map((i) => `i:${i.id}` as const)]);
+    setState({ buyingMode: mode });
     return purchase.id;
+  },
+  /** "Começar a compra": sai da Montagem e vai para No mercado. */
+  startShopping(id: string) {
+    updatePurchase(id, (p) => ({ ...p, status: 'shopping' }));
   },
   /** Exclui a compra e os itens dela (no Supabase, os itens saem junto com a compra). */
   deletePurchase(id: string) {
@@ -334,8 +349,28 @@ export const actions = {
     const next: Item = { category: null, ...item, id: newId(), inCart: false, createdAt: now, updatedAt: now };
     updatePurchase(purchaseId, (p) => ({ ...p, items: [...p.items, next] }), [`i:${next.id}`]);
   },
-  /** Tela 11: confirma quantidade e preço e põe no carrinho (vai para o topo). */
-  putInCart(id: string, quantity: number, unitPriceCents: number) {
+  /** Montagem (Editar item): nome, quantidade, preço estimado e categoria. */
+  editItem(id: string, change: Pick<Item, 'name' | 'quantity' | 'unitPriceCents' | 'category'>) {
+    updateItem(id, (i) => ({ ...i, ...change }));
+  },
+  /** "Remover da lista": o item sai da compra (e do Supabase). */
+  removeItem(id: string) {
+    const purchase = state.purchases.find((p) => p.items.some((i) => i.id === id));
+    if (!purchase) return;
+    const now = Date.now();
+    commitPurchases(
+      state.purchases.map((p) =>
+        p.id === purchase.id ? { ...p, items: p.items.filter((i) => i.id !== id), updatedAt: now } : p,
+      ),
+      [`p:${purchase.id}`],
+      [`i:${id}`],
+    );
+  },
+  /**
+   * Tela 11 (ou o círculo / "Carrinho" ao arrastar): põe no carrinho, que mostra o último
+   * colocado no topo. Sem preço, entra sem somar no gasto.
+   */
+  putInCart(id: string, quantity: number, unitPriceCents: number | null) {
     updateItem(id, (i) => ({ ...i, quantity, unitPriceCents, inCart: true, cartAt: Date.now() }));
     // O primeiro item no carrinho marca que a compra começou.
     const purchase = state.purchases.find((p) => p.items.some((i) => i.id === id));

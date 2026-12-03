@@ -1,6 +1,6 @@
 {
   "source": "Figma · Rancho (imkUw2bVyRrBlHJt9v9Wsp) · variáveis locais e text styles",
-  "exportedAt": "2026-10-16",
+  "exportedAt": "2026-12-03",
   "collections": {
     "Primitives": {
       "green/50": {
@@ -182,6 +182,54 @@
       },
       "neutral/950-a70": {
         "Value": "#170C09B2"
+      },
+      "blue/100": {
+        "Value": "#DBEAFE"
+      },
+      "blue/300": {
+        "Value": "#93C5FD"
+      },
+      "blue/600": {
+        "Value": "#2563EB"
+      },
+      "blue/900": {
+        "Value": "#1E3A8A"
+      },
+      "purple/100": {
+        "Value": "#EDE9FE"
+      },
+      "purple/300": {
+        "Value": "#C4B5FD"
+      },
+      "purple/600": {
+        "Value": "#7C3AED"
+      },
+      "purple/900": {
+        "Value": "#4C1D95"
+      },
+      "teal/100": {
+        "Value": "#CCFBF1"
+      },
+      "teal/300": {
+        "Value": "#5EEAD4"
+      },
+      "teal/600": {
+        "Value": "#0D9488"
+      },
+      "teal/900": {
+        "Value": "#134E4A"
+      },
+      "pink/100": {
+        "Value": "#FCE7F3"
+      },
+      "pink/300": {
+        "Value": "#F9A8D4"
+      },
+      "pink/600": {
+        "Value": "#DB2777"
+      },
+      "pink/900": {
+        "Value": "#831843"
       }
     },
     "Color": {
@@ -540,6 +588,150 @@
         },
         "Dark": {
           "alias": "neutral/800"
+        }
+      },
+      "category/hortifruti/bg": {
+        "Light": {
+          "alias": "green/100"
+        },
+        "Dark": {
+          "alias": "green/900"
+        }
+      },
+      "category/hortifruti/icon": {
+        "Light": {
+          "alias": "green/600"
+        },
+        "Dark": {
+          "alias": "green/300"
+        }
+      },
+      "category/carnes/bg": {
+        "Light": {
+          "alias": "red/100"
+        },
+        "Dark": {
+          "alias": "red/900"
+        }
+      },
+      "category/carnes/icon": {
+        "Light": {
+          "alias": "red/600"
+        },
+        "Dark": {
+          "alias": "red/400"
+        }
+      },
+      "category/laticinios/bg": {
+        "Light": {
+          "alias": "blue/100"
+        },
+        "Dark": {
+          "alias": "blue/900"
+        }
+      },
+      "category/laticinios/icon": {
+        "Light": {
+          "alias": "blue/600"
+        },
+        "Dark": {
+          "alias": "blue/300"
+        }
+      },
+      "category/padaria/bg": {
+        "Light": {
+          "alias": "amber/100"
+        },
+        "Dark": {
+          "alias": "amber/900"
+        }
+      },
+      "category/padaria/icon": {
+        "Light": {
+          "alias": "amber/500"
+        },
+        "Dark": {
+          "alias": "amber/300"
+        }
+      },
+      "category/mercearia/bg": {
+        "Light": {
+          "alias": "orange/100"
+        },
+        "Dark": {
+          "alias": "orange/900"
+        }
+      },
+      "category/mercearia/icon": {
+        "Light": {
+          "alias": "orange/500"
+        },
+        "Dark": {
+          "alias": "orange/400"
+        }
+      },
+      "category/bebidas/bg": {
+        "Light": {
+          "alias": "purple/100"
+        },
+        "Dark": {
+          "alias": "purple/900"
+        }
+      },
+      "category/bebidas/icon": {
+        "Light": {
+          "alias": "purple/600"
+        },
+        "Dark": {
+          "alias": "purple/300"
+        }
+      },
+      "category/limpeza/bg": {
+        "Light": {
+          "alias": "teal/100"
+        },
+        "Dark": {
+          "alias": "teal/900"
+        }
+      },
+      "category/limpeza/icon": {
+        "Light": {
+          "alias": "teal/600"
+        },
+        "Dark": {
+          "alias": "teal/300"
+        }
+      },
+      "category/higiene/bg": {
+        "Light": {
+          "alias": "pink/100"
+        },
+        "Dark": {
+          "alias": "pink/900"
+        }
+      },
+      "category/higiene/icon": {
+        "Light": {
+          "alias": "pink/600"
+        },
+        "Dark": {
+          "alias": "pink/300"
+        }
+      },
+      "category/outros/bg": {
+        "Light": {
+          "alias": "neutral/100"
+        },
+        "Dark": {
+          "alias": "neutral/800"
+        }
+      },
+      "category/outros/icon": {
+        "Light": {
+          "alias": "neutral/600"
+        },
+        "Dark": {
+          "alias": "neutral/300"
         }
       }
     },

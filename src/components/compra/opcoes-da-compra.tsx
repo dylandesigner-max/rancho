@@ -59,9 +59,9 @@ export function usePurchaseOptions() {
         visible={step === 'template'}
         template={target}
         onClose={close}
-        onCreate={(name, budgetCents) => {
+        onCreate={(name, budgetCents, mode) => {
           close();
-          const id = actions.createPurchase(name, budgetCents, target);
+          const id = actions.createPurchase(name, budgetCents, mode, target);
           router.push({ pathname: '/compra', params: { id } });
         }}
       />
