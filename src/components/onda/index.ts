@@ -11,6 +11,7 @@ export { Checkbox } from './checkbox';
 export { Chip } from './chip';
 export { Divider } from './divider';
 export { EmptyState } from './empty-state';
+export { Gauge, gaugeTone, type GaugeTone } from './gauge';
 export { IconButton } from './icon-button';
 export { ItemRow } from './item-row';
 export { ListItem } from './list-item';

@@ -4,13 +4,15 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
-import { Badge, BudgetSummary, Button, Divider, ItemRow, TopBar } from '@/components/onda';
+import { Badge, Button, Divider, Gauge, ItemRow, ListItem, TopBar } from '@/components/onda';
+import { checkoutVsApp, closingMessage, controlPercent } from '@/lib/closing';
 import { shortDate } from '@/lib/dates';
 import { formatBRL, subtotal } from '@/lib/money';
 import { actions, cartItems, pendingItems, purchaseById, spentCents, useStore, type Item } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
-// Tela 18 · Compra finalizada (Figma: Prototype → V2 · 18 · Compra finalizada). Só leitura.
+// V2 · 18 · Fechamento: gauge (orçamento vs. caixa), valores e a lista. Só leitura.
+// Aberta logo depois de concluir (fechamento=1), voltar leva ao Início.
 
 const itemsCount = (n: number) => (n === 1 ? '1 item' : `${n} itens`);
 const detail = (i: Item) =>
@@ -46,7 +48,7 @@ function Lista({ title, items }: { title: string; items: Item[] }) {
 
 export default function CompraFinalizada() {
   const { color } = useOnda();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, fechamento } = useLocalSearchParams<{ id?: string; fechamento?: string }>();
   const purchase = useStore(purchaseById(id));
   const [templating, setTemplating] = useState(false);
 
@@ -56,10 +58,19 @@ export default function CompraFinalizada() {
 
   const bought = cartItems(purchase);
   const left = pendingItems(purchase);
+  const app = spentCents(purchase);
+  // Compras concluídas antes da etapa 4 não têm o valor do caixa: o fechamento usa a soma do app.
+  const checkout = purchase.checkoutCents ?? app;
+  const message = closingMessage(purchase.budgetCents, checkout);
+  const goBack = () => {
+    if (fechamento) router.dismissTo('/inicio');
+    else if (router.canGoBack()) router.back();
+    else router.replace('/inicio');
+  };
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.root, { backgroundColor: color.bg.canvas }]}>
-      <TopBar title={purchase.name} onBack={() => (router.canGoBack() ? router.back() : router.replace('/inicio'))} />
+      <TopBar title={purchase.name} onBack={goBack} />
       <ScrollView style={styles.root} contentContainerStyle={styles.content}>
         <View style={styles.status}>
           <Badge status="done" />
@@ -67,7 +78,32 @@ export default function CompraFinalizada() {
             Concluída em {shortDate(purchase.finishedAt ?? purchase.updatedAt)}
           </Text>
         </View>
-        <BudgetSummary budgetCents={purchase.budgetCents} spentCents={spentCents(purchase)} />
+        <View style={[styles.control, { backgroundColor: color.bg.surface }]}>
+          <Gauge percent={controlPercent(purchase.budgetCents, checkout)} />
+          <View style={styles.message}>
+            <Text style={[text.heading.small, styles.center, { color: color.text.primary }]}>{message.title}</Text>
+            <Text style={[text.body.small, styles.center, { color: color.text.secondary }]}>{message.line}</Text>
+          </View>
+        </View>
+        <View style={styles.values}>
+          <View style={[styles.card, { backgroundColor: color.bg.surface }]}>
+            {purchase.checkoutCents != null ? (
+              <>
+                <ListItem label="Caixa" value={formatBRL(purchase.checkoutCents)} />
+                <Divider inset />
+              </>
+            ) : null}
+            <ListItem label="Orçamento" value={formatBRL(purchase.budgetCents)} />
+            <Divider inset />
+            <ListItem label="Somado no app" value={formatBRL(app)} />
+          </View>
+          <Text style={[text.caption, { color: color.text.secondary }]}>
+            {purchase.checkoutCents != null
+              ? checkoutVsApp(purchase.checkoutCents, app)
+              : // PROVISÓRIO: compra concluída antes do valor do caixa; caso não desenhado no Figma.
+                'Concluída antes do valor do caixa: o fechamento usa a soma do app.'}
+          </Text>
+        </View>
         {bought.length > 0 ? <Lista title="Comprados" items={bought} /> : null}
         {left.length > 0 ? <Lista title="Ficaram de fora" items={left} /> : null}
       </ScrollView>
@@ -102,6 +138,24 @@ const styles = StyleSheet.create({
   status: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space.xs,
+  },
+  control: {
+    borderRadius: radius.lg,
+    paddingTop: space.xl,
+    paddingBottom: space.lg,
+    paddingHorizontal: space.md,
+    alignItems: 'center',
+    gap: space.xs,
+  },
+  message: {
+    alignSelf: 'stretch',
+    gap: space['3xs'],
+  },
+  center: {
+    textAlign: 'center',
+  },
+  values: {
     gap: space.xs,
   },
   group: {
