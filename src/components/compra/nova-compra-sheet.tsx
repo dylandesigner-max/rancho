@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AmountField, BottomSheet, Button, TextField } from '@/components/onda';
+import { AmountField, BottomSheet, Button, Divider, RadioItem, TextField } from '@/components/onda';
 import { suggestedPurchaseName } from '@/lib/dates';
-import type { Purchase } from '@/lib/store';
-import { text, useOnda } from '@/theme/onda';
+import { getState, type BuyingMode, type Purchase } from '@/lib/store';
+import { radius, space, text, useOnda } from '@/theme/onda';
 
 // Tela 7 · Nova compra (Figma: Prototype → 07 · Nova compra) e "Usar como modelo"
 // (06 · Início com compras): com modelo, vem o orçamento dele e a lista é copiada.
+// V2 · 07: escolhe como comprar (montar a lista antes ou listar enquanto compra).
 
 type NovaCompraSheetProps = {
   visible: boolean;
   /** Compra de origem ("Usar como modelo"). O estado inicial vem dela: troque a `key` ao trocar o modelo. */
   template?: Purchase | null;
   onClose: () => void;
-  onCreate: (name: string, budgetCents: number) => void;
+  onCreate: (name: string, budgetCents: number, mode: BuyingMode) => void;
 };
 
 const templateNote = (t: Purchase) => {
@@ -28,6 +29,8 @@ export function NovaCompraSheet({ visible, template, onClose, onCreate }: NovaCo
   const { color } = useOnda();
   const [name, setName] = useState(suggestedPurchaseName);
   const [budgetCents, setBudgetCents] = useState(template?.budgetCents ?? 0);
+  // Começa com a última escolha feita neste aparelho.
+  const [mode, setMode] = useState<BuyingMode>(() => getState().buyingMode);
   // Orçamento é obrigatório: é o centro do controle de gastos.
   const canCreate = name.trim().length > 0 && budgetCents > 0;
 
@@ -37,7 +40,7 @@ export function NovaCompraSheet({ visible, template, onClose, onCreate }: NovaCo
       title="Nova compra"
       onClose={onClose}
       footer={
-        <Button label="Criar compra" disabled={!canCreate} onPress={() => onCreate(name.trim(), budgetCents)} />
+        <Button label="Criar compra" disabled={!canCreate} onPress={() => onCreate(name.trim(), budgetCents, mode)} />
       }>
       {template ? (
         <Text style={[text.body.small, { color: color.text.secondary }]}>{templateNote(template)}</Text>
@@ -49,6 +52,36 @@ export function NovaCompraSheet({ visible, template, onClose, onCreate }: NovaCo
         onChangeCents={setBudgetCents}
         helper="Quanto você pretende gastar. Dá para mudar depois."
       />
+      <View style={styles.group} accessibilityRole="radiogroup">
+        <Text style={[text.label.medium, { color: color.text.primary }]}>Como você quer comprar?</Text>
+        <View style={[styles.card, { backgroundColor: color.bg.canvas }]}>
+          <RadioItem
+            surface="canvas"
+            label="Montar a lista antes"
+            description="Em casa, com categorias e sugestões. Depois é só começar a compra."
+            selected={mode === 'plan'}
+            onPress={() => setMode('plan')}
+          />
+          <Divider inset />
+          <RadioItem
+            surface="canvas"
+            label="Listar enquanto compro"
+            description="Vai direto para o mercado e adiciona os itens na hora."
+            selected={mode === 'shop'}
+            onPress={() => setMode('shop')}
+          />
+        </View>
+      </View>
     </BottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  group: {
+    gap: space.xs,
+  },
+  card: {
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+});

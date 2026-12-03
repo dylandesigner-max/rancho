@@ -6,7 +6,8 @@ import { formatBRL, subtotal } from '@/lib/money';
 import type { Item } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
-// Tela 11 · Colocar no carrinho (Figma: Prototype → 11 · Colocar no carrinho).
+// Tela 11 · Colocar no carrinho (Figma: Prototype → 11 · Colocar no carrinho; V2 · 10 · No mercado
+// acrescenta "Remover da lista" para pendentes).
 
 type ColocarNoCarrinhoSheetProps = {
   /** Item tocado na lista; null = folha fechada. */
@@ -17,6 +18,8 @@ type ColocarNoCarrinhoSheetProps = {
   onConfirm: (quantity: number, unitPriceCents: number) => void;
   /** Só para item do carrinho. */
   onReturnToPending: () => void;
+  /** Só para item pendente: "Remover da lista". */
+  onRemove: () => void;
 };
 
 export function ColocarNoCarrinhoSheet({
@@ -26,6 +29,7 @@ export function ColocarNoCarrinhoSheet({
   onClose,
   onConfirm,
   onReturnToPending,
+  onRemove,
 }: ColocarNoCarrinhoSheetProps) {
   const { color } = useOnda();
   const [itemId, setItemId] = useState<string | null>(null);
@@ -76,7 +80,16 @@ export function ColocarNoCarrinhoSheet({
                 onReturnToPending();
               }}
             />
-          ) : null}
+          ) : (
+            <Button
+              variant="danger"
+              label="Remover da lista"
+              onPress={() => {
+                setItemId(null);
+                onRemove();
+              }}
+            />
+          )}
         </View>
       }>
       <View style={styles.row}>

@@ -9,18 +9,27 @@ type ItemRowProps = {
   detail: string;
   /** Valor à direita (estimado ou subtotal). Sem valor, some. */
   amount?: string;
-  status: 'pending' | 'inCart';
+  /** planning = Montagem (sem círculo); pending e inCart = no mercado. */
+  status: 'planning' | 'pending' | 'inCart';
   /** Sem onPress, a linha é só leitura (compra finalizada). */
   onPress?: () => void;
+  /** Toque no círculo de um pendente: atalho para o carrinho. */
+  onCheck?: () => void;
 };
 
 /**
  * ItemRow do Onda: linha de item da compra (mín. 64), toda tocável. Pendente: círculo bg/control
  * e valor estimado em text/secondary. No carrinho: check em bg/brand e subtotal em text/accent.
+ * Planning (Montagem): sem círculo.
  */
-export function ItemRow({ name, detail, amount, status, onPress }: ItemRowProps) {
+export function ItemRow({ name, detail, amount, status, onPress, onCheck }: ItemRowProps) {
   const { color } = useOnda();
   const inCart = status === 'inCart';
+  const circle = (
+    <View style={[styles.check, { backgroundColor: inCart ? color.bg.brand : color.bg.control }]}>
+      {inCart && <Check color={color.icon.onBrand} size={16} strokeWidth={3} />}
+    </View>
+  );
 
   return (
     <Pressable
@@ -34,13 +43,18 @@ export function ItemRow({ name, detail, amount, status, onPress }: ItemRowProps)
           backgroundColor: pressed ? color.bg.subtle : color.bg.surface,
         },
       ]}>
-      <View
-        style={[
-          styles.check,
-          { backgroundColor: inCart ? color.bg.brand : color.bg.control },
-        ]}>
-        {inCart && <Check color={color.icon.onBrand} size={16} strokeWidth={3} />}
-      </View>
+      {status === 'planning' ? null : onCheck ? (
+        // Área de toque de 44 em volta do círculo de 24.
+        <Pressable
+          onPress={onCheck}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`Colocar ${name} no carrinho`}>
+          {circle}
+        </Pressable>
+      ) : (
+        circle
+      )}
       <View style={styles.texts}>
         <Text style={[text.body.medium, { color: color.text.primary }]}>{name}</Text>
         <Text style={[text.caption, { color: color.text.secondary }]}>{detail}</Text>

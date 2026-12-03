@@ -7,13 +7,15 @@ type RadioItemProps = {
   description?: string;
   selected: boolean;
   onPress: () => void;
+  /** Fundo da linha: surface (cartão na tela) ou canvas (cartão dentro de uma folha). */
+  surface?: 'surface' | 'canvas';
 };
 
 /**
  * RadioItem do Onda: opção de escolha única (mín. 52), rádio à direita. Selecionado:
  * círculo bg/brand com ponto icon/on-brand; não selecionado: círculo bg/control.
  */
-export function RadioItem({ label, description, selected, onPress }: RadioItemProps) {
+export function RadioItem({ label, description, selected, onPress, surface = 'surface' }: RadioItemProps) {
   const { color } = useOnda();
 
   return (
@@ -25,7 +27,7 @@ export function RadioItem({ label, description, selected, onPress }: RadioItemPr
       style={({ pressed }) => [
         styles.root,
         {
-          backgroundColor: pressed ? color.bg.subtle : color.bg.surface,
+          backgroundColor: pressed ? color.bg.subtle : color.bg[surface],
         },
       ]}>
       <View style={styles.texts}>

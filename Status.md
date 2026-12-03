@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 3/12/2026 · **V2, etapa 2 no código:** Início com a lista das compras (selos Agendada, Em andamento, Finalizada), Histórico por mês, Compra finalizada (resumo só leitura), segurar = Usar como modelo / Excluir compra. Etapas 0 e 1 no ar.
+> **Última atualização:** 3/12/2026 · **V2, etapa 3 no código:** Nova compra com "Montar a lista antes" ou "Listar enquanto compro"; Montagem com categorias (cartões coloridos) e sugestões; No mercado com pendentes por categoria, arrastar para ações rápidas e "Concluir compra" no fim de No carrinho. Etapas 0 a 2 no ar.
 
 ---
 
@@ -47,7 +47,7 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 7 | Nova compra (folha) | `07 · Nova compra` (75:680) | ✅ | ✅ `src/components/compra/nova-compra-sheet.tsx` |
 | 8 | Compra: lista vazia | `08 · Compra` (82:876) | ✅ | ✅ `src/app/(app)/compra.tsx` |
 | 9 | Adicionar item (folha) | `09 · Adicionar item` (93:888) | ✅ | ✅ `src/components/compra/adicionar-item-sheet.tsx` |
-| 10 | Compra em andamento | `10 · Compra em andamento` (116:1239) | ✅ | ✅ `src/app/(app)/compra.tsx` (abre por `/compra?id=`; ⚠️ estado vazio das abas e botão "Concluir compra" provisórios até a etapa 4) |
+| 10 | Compra em andamento | `10 · Compra em andamento` (116:1239) | ✅ | ↪️ substituída pela 10 da V2 |
 | 11 | Colocar no carrinho (folha) | `11 · Colocar no carrinho` (121:1540) | ✅ | ✅ `src/components/compra/colocar-no-carrinho-sheet.tsx` |
 | 12 | Alertas de orçamento | `12 · Alertas de orçamento` (125:2096) | ✅ | ✅ `BudgetSummary` + prévia da folha 11 |
 | 13 | Concluir compra (folha; deixou de ser opcional) | `13 · Concluir compra` (129:2614) | ✅ | ✅ `src/components/compra/concluir-compra-sheet.tsx` |
@@ -60,6 +60,9 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 06 (V2) | Início com compras (lista, segurar, excluir, usar como modelo) | `V2 · 06 · Início com compras` (196:3578) | ✅ | ✅ `inicio.tsx` + `src/components/compra/opcoes-da-compra.tsx` e `cartao-da-compra.tsx` |
 | 17 | Histórico (por mês) | `V2 · 17 · Histórico` (197:3840) | ✅ | ✅ `src/app/(app)/historico.tsx` (⚠️ histórico vazio provisório) |
 | 18 | Compra finalizada (resumo, só leitura) | `V2 · 18 · Compra finalizada` (197:3998) | ✅ | ✅ `src/app/(app)/compra-finalizada.tsx` |
+| 07 (V2) | Nova compra com modo (montar antes / listar enquanto compra) | `V2 · 07 · Nova compra` (209:6485) | ✅ | ✅ `nova-compra-sheet.tsx` (lembra o último modo) |
+| 19 | Montagem (sugestões por categoria, lista agrupada, editar/remover) | `V2 · 19 · Montagem` (205:4012) | ✅ | ✅ `src/components/compra/montagem.tsx` + `adicionar-item-sheet.tsx` (adicionar e editar) e `categorias.tsx` (⚠️ lista vazia e "sem sugestões" provisórios) |
+| 10 (V2) | No mercado (pendentes por categoria, arrastar, Concluir no fim do carrinho) | `V2 · 10 · No mercado` (205:5082) | ✅ | ✅ `src/components/compra/no-mercado.tsx` + `linha-arrastavel.tsx`; `compra.tsx` escolhe Montagem ou No mercado pela situação (⚠️ estado vazio das abas provisório) |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -76,7 +79,7 @@ As seções originais do designer na página Prototype ("Splash", "Login e Cadas
 | Coleção | Conteúdo |
 |---|---|
 | **Primitives** (60) | Escalas 50–950 de `green`, `orange`, `neutral` (creme → cacau), `amber`, `red`; `base/white`; transparências `green/400-a40`, `green/300-a40`, `neutral/950-a50`, `neutral/950-a70`. Cores da marca fixas nos degraus (marcadas com ● na amostra). |
-| **Color** (43, modos Light/Dark) | Semânticas `bg/*`, `text/*`, `icon/*`, `border/*`, sempre apontando para primitivas. Inclui `bg/overlay`, `border/brand-subtle` e `icon/accent`. |
+| **Color** (61, modos Light/Dark) | Semânticas `bg/*`, `text/*`, `icon/*`, `border/*`, sempre apontando para primitivas. Inclui `bg/overlay`, `border/brand-subtle` e `icon/accent`. **`category/<categoria>/bg` e `/icon`** (3/12): fundo pastel e ícone vibrante por categoria (Light 100/600, Dark 900/300), com primitivas novas `blue`, `purple`, `teal`, `pink` (100, 300, 600, 900). |
 | **Spacing** | `space/none, 3xs(2), 2xs(4), xs(8), sm(12), md(16), lg(20), xl(24), 2xl(32), 3xl(40), 4xl(48), 5xl(64)` |
 | **Radius** | `radius/none, xs(4), sm(8), md(12), lg(16), xl(24), full(9999)` |
 | **Typography** | Família (Lilita One / Nunito Sans), peso, tamanho e altura de linha. 15 text styles: Display L/M, Heading L/M/S, Body L/M/S, Label L/M/S, Caption, Amount L/M/S. |
@@ -112,6 +115,9 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | Tabs | 115:31 | Trilha `bg/subtle` com duas Tab (Pendentes / No carrinho). |
 | ItemRow (Pending, InCart) | 115:54 | Linha tocável (mín. 64): círculo vazio ou check `bg/brand`; nome, detalhe e valor (estimado em `text/secondary`; subtotal em `text/accent`). Sem `onPress`, só leitura (tela 18). |
 | Badge (Scheduled, InProgress, Done) | 194:3584 | Selo da situação em pílula, Label/Small: Agendada (`bg/brand-subtle`), Em andamento (`bg/accent-subtle` + `text/accent`), Finalizada (`bg/subtle` + `text/secondary`). |
+| ItemRow · Planning | 203:169 | Linha da Montagem, sem círculo. No mercado, o círculo do pendente é atalho para o carrinho (`onCheck`). |
+| Chip (Default, Selected, Suggestion) | 203:184 | Pílula 36; Suggestion = "+" em `bg/brand-subtle` (sugestões da Montagem). |
+| CategoryCard (Selected true/false) | 209:153 | Seletor de categoria, 136 de largura (2 e meio na tela): imagem 56 em `category/*/bg` com ícone 32 em `category/*/icon` e o nome embaixo. Selecionado: `bg/brand-subtle` + borda 2 `border/brand`. Faixa rola até a borda da tela. |
 | PurchaseCard (Scheduled, InProgress, Done) | 194:3605 | Cartão da compra: nome (Heading/Small) + Badge, detalhe (Body/Small) e, em andamento, a ProgressBar do orçamento. Tocar abre; segurar abre as opções. |
 
 ## 5. Código
@@ -165,6 +171,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Etapa 3 (Figma aprovado e código):** **9 categorias fixas** (Hortifrúti, Carnes e ovos, Laticínios e frios, Padaria, Mercearia, Bebidas, Limpeza, Higiene, Outros), cada uma com sugestões; o app **adivinha a categoria pelo nome** e dá para trocar (`src/lib/categories.ts`). Seletor = **cartões com imagem colorida** (fundo pastel, ícone vibrante, cor diferente por categoria), 2 e meio na tela. **Nova compra pergunta o modo**: montar a lista antes (Montagem → "Começar a compra") ou listar enquanto compra (direto no mercado); o último modo fica salvo. No mercado: **tocar no círculo põe no carrinho** com a quantidade e o preço planejados; **arrastar para a esquerda** mostra Carrinho e Remover (no carrinho, só Remover, que volta para Pendentes); soltar no meio deixa aberto, tocar fecha. "Concluir compra" fica **no fim da aba No carrinho**. Sem ação ao arrastar até o fim. |
 | 3/12 | **Etapa 2 (Figma aprovado e código):** Início lista as **3 compras mais recentes** (em andamento → agendadas, da mais próxima → finalizadas, da mais recente), com "Ver histórico". **Histórico agrupado por mês** (da criação; agendadas pela agenda). **Tocar numa finalizada abre o resumo** (tela 18, só leitura); as outras abrem a compra (`/compra?id=`). Segurar: **Usar como modelo** (folha Nova compra com nome do mês, orçamento da origem e a lista toda em Pendentes, sem preço) e **Excluir compra** (com confirmação; apaga na conta). Com o Início novo, **"Concluir compra" foi para a tela da compra** (provisório até a etapa 4). |
 | 3/12 | **Etapa 1 (código): compras na nuvem** (Supabase fase B). Tabelas `purchases` (situação: agendada, em montagem, comprando, finalizada; agenda e valor do caixa já previstos) e `purchase_items` (com categoria), RLS por dono. O aparelho continua sendo a fonte do que aparece na tela; a sincronização (`src/lib/sync.ts`) sobe as marcas e baixa as compras da conta. A compra antiga do aparelho sobe sozinha. **Concluir agora guarda a compra como finalizada** (antes apagava); o Início segue igual até a etapa 2. Sair limpa as compras do aparelho quando tudo já subiu. |
 | 3/12 | **Plano da V2 aprovado** (8 etapas, cada uma Figma → aprovação → código → PR): 0 ajustes da plataforma · 1 compras na nuvem (Supabase fase B) · 2 Início com lista de compras + histórico · 3 montagem → no mercado, com categorias e sugestões · 4 fechamento com valor do caixa e gauge · 5 dashboard por categoria · 6 agenda, lembretes e push · 7 parceiros. Decisões: **ping automático diário** no Supabase (cron da Cloudflare) em vez do plano Pro; **várias compras em andamento** ao mesmo tempo; **categorias fixas do app**, cada uma com sugestões; gauge = **orçamento vs. caixa** (dentro do orçamento = 100%; acima cai na proporção); dashboard **por compra** (fechamento e histórico). Histórico e compra compartilhada deixam de estar fora do escopo. |
@@ -221,7 +228,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 1. **Etapa 0, ajustes da plataforma:** no ar. Falta testar no iPhone (zoom, teclado na folha, arrastar, perfil, convite de instalar) e conferir o ping do Supabase nos Logs da Cloudflare.
 2. **Etapa 1, compras na nuvem:** no ar (migração rodada). Falta testar no iPhone.
 3. **Etapa 2, Início e histórico:** pronta no código (Figma 06 V2, 17 e 18). Falta testar no iPhone (segurar o cartão no Safari, excluir sincronizando entre aparelhos).
-4. **Etapa 3, montar e comprar:** Montagem (categorias + sugestões) → No mercado (Pendentes / No carrinho; Concluir no fim de No carrinho).
+4. **Etapa 3, montar e comprar:** pronta no código (Figma 07 V2, 19 e 10 V2). Falta testar no iPhone (arrastar no Safari, rolar os cartões de categoria) e desenhar os vazios provisórios (lista da Montagem, abas, sem sugestões).
 5. **Etapa 4, fechamento:** valor do caixa + gauge.
 6. **Etapa 5, dashboard por categoria.**
 7. **Etapa 6, agenda, lembretes (2 dias, 1 dia, 1 hora, 30 min) e push.**
