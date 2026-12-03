@@ -2,6 +2,7 @@
 // (Design System → Onda · Componentes).
 export { AmountField } from './amount-field';
 export { Avatar } from './avatar';
+export { Badge, type BadgeStatus } from './badge';
 export { BottomSheet } from './bottom-sheet';
 export { BudgetSummary, budgetState, type BudgetState } from './budget-summary';
 export { Button } from './button';
@@ -13,6 +14,7 @@ export { ItemRow } from './item-row';
 export { ListItem } from './list-item';
 export { Logo } from './logo';
 export { ProgressBar } from './progress-bar';
+export { PurchaseCard } from './purchase-card';
 export { QuantityStepper } from './quantity-stepper';
 export { RadioItem } from './radio-item';
 export { SocialButton } from './social-button';

@@ -7,3 +7,12 @@ import { Platform, type TextStyle } from 'react-native';
  */
 export const noWebFocusOutline: TextStyle | undefined =
   Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined;
+
+/**
+ * Cartões que respondem a "segurar": na web, o Safari do iPhone abriria a lupa de
+ * seleção de texto e o menu do link por cima das opções do app.
+ */
+export const noWebTouchCallout: TextStyle | undefined =
+  Platform.OS === 'web'
+    ? ({ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as unknown as TextStyle)
+    : undefined;

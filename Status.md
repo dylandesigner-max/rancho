@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 16/10/2026 · telas do plano v2 (mais 06b, 14b, 14c e 05b) desenhadas e implementadas; PWA publicado; **Supabase fase A (contas reais) no ar e testada no iPhone** (cadastro, perfil com nome e foto, sair/entrar, nova senha por e-mail, excluir conta); aviso "Nova versão pronta" no PWA; **visual sem contornos** (V2) no Figma e no código, com o componente `Divider`.
+> **Última atualização:** 3/12/2026 · **V2, etapa 2 no código:** Início com a lista das compras (selos Agendada, Em andamento, Finalizada), Histórico por mês, Compra finalizada (resumo só leitura), segurar = Usar como modelo / Excluir compra. Etapas 0 e 1 no ar.
 
 ---
 
@@ -47,7 +47,7 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 7 | Nova compra (folha) | `07 · Nova compra` (75:680) | ✅ | ✅ `src/components/compra/nova-compra-sheet.tsx` |
 | 8 | Compra: lista vazia | `08 · Compra` (82:876) | ✅ | ✅ `src/app/(app)/compra.tsx` |
 | 9 | Adicionar item (folha) | `09 · Adicionar item` (93:888) | ✅ | ✅ `src/components/compra/adicionar-item-sheet.tsx` |
-| 10 | Compra em andamento | `10 · Compra em andamento` (116:1239) | ✅ | ✅ `src/app/(app)/compra.tsx` (⚠️ estado vazio das abas provisório) |
+| 10 | Compra em andamento | `10 · Compra em andamento` (116:1239) | ✅ | ✅ `src/app/(app)/compra.tsx` (abre por `/compra?id=`; ⚠️ estado vazio das abas e botão "Concluir compra" provisórios até a etapa 4) |
 | 11 | Colocar no carrinho (folha) | `11 · Colocar no carrinho` (121:1540) | ✅ | ✅ `src/components/compra/colocar-no-carrinho-sheet.tsx` |
 | 12 | Alertas de orçamento | `12 · Alertas de orçamento` (125:2096) | ✅ | ✅ `BudgetSummary` + prévia da folha 11 |
 | 13 | Concluir compra (folha; deixou de ser opcional) | `13 · Concluir compra` (129:2614) | ✅ | ✅ `src/components/compra/concluir-compra-sheet.tsx` |
@@ -56,7 +56,10 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 14c | Aparência (Automático, Claro, Escuro) | `14c · Aparência` (140:3098) | ✅ | ✅ `src/app/(app)/aparencia.tsx` |
 | 15 | Editar perfil | `15 · Editar perfil` (132:2900) | ✅ | ✅ `src/app/(app)/editar-perfil.tsx` |
 | 16 | Excluir conta | `16 · Excluir conta` (132:3060) | ✅ | ✅ `src/app/(app)/excluir-conta.tsx` |
-| 06b | Início com compra em andamento | `06b · Início com compra em andamento` (128:2530) | ✅ | ✅ `src/app/(app)/inicio.tsx` |
+| 06b | Início com compra em andamento | `06b · Início com compra em andamento` (128:2530) | ✅ | ↪️ substituída pela 06 da V2 |
+| 06 (V2) | Início com compras (lista, segurar, excluir, usar como modelo) | `V2 · 06 · Início com compras` (196:3578) | ✅ | ✅ `inicio.tsx` + `src/components/compra/opcoes-da-compra.tsx` e `cartao-da-compra.tsx` |
+| 17 | Histórico (por mês) | `V2 · 17 · Histórico` (197:3840) | ✅ | ✅ `src/app/(app)/historico.tsx` (⚠️ histórico vazio provisório) |
+| 18 | Compra finalizada (resumo, só leitura) | `V2 · 18 · Compra finalizada` (197:3998) | ✅ | ✅ `src/app/(app)/compra-finalizada.tsx` |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -107,7 +110,9 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | Button · Ghost | 120:29 | Só texto `text/brand`, altura 52; ação secundária (ex.: "Devolver para pendentes"). |
 | Tab (Active, Inactive) | 115:30 | Aba com contador; ativa em `bg/surface` com contador `text/accent` sobre `bg/accent-subtle`. |
 | Tabs | 115:31 | Trilha `bg/subtle` com duas Tab (Pendentes / No carrinho). |
-| ItemRow (Pending, InCart) | 115:54 | Linha tocável (mín. 64): círculo vazio ou check `bg/brand`; nome, detalhe e valor (estimado em `text/secondary`; subtotal em `text/accent`). |
+| ItemRow (Pending, InCart) | 115:54 | Linha tocável (mín. 64): círculo vazio ou check `bg/brand`; nome, detalhe e valor (estimado em `text/secondary`; subtotal em `text/accent`). Sem `onPress`, só leitura (tela 18). |
+| Badge (Scheduled, InProgress, Done) | 194:3584 | Selo da situação em pílula, Label/Small: Agendada (`bg/brand-subtle`), Em andamento (`bg/accent-subtle` + `text/accent`), Finalizada (`bg/subtle` + `text/secondary`). |
+| PurchaseCard (Scheduled, InProgress, Done) | 194:3605 | Cartão da compra: nome (Heading/Small) + Badge, detalhe (Body/Small) e, em andamento, a ProgressBar do orçamento. Tocar abre; segurar abre as opções. |
 
 ## 5. Código
 
@@ -115,15 +120,17 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 
 ```
 src/app/(auth)/        telas 2–5 (index = Boas-vindas)
-src/app/(app)/         inicio (6/06b), compra (8/10), perfil (14), foto-de-perfil e ajustar-foto (14b),
+src/app/(app)/         inicio (6/06 V2), compra (8/10, ?id=), historico (17), compra-finalizada (18, ?id=),
+                       perfil (14), foto-de-perfil e ajustar-foto (14b),
                        aparencia (14c), editar-perfil (15), excluir-conta (16)
 src/components/onda/   componentes do design system
 src/components/auth/   AuthLayout, AuthHeader, TextLink
-src/components/compra/ folhas Nova compra, Adicionar item, Colocar no carrinho, Concluir compra
+src/components/compra/ folhas Nova compra (e Usar como modelo), Adicionar item, Colocar no carrinho, Concluir compra;
+                       CartaoDaCompra (lista do Início/Histórico) e usePurchaseOptions (segurar: opções e excluir)
 src/components/perfil/ Grupo (título + cartão de linhas)
 src/components/splash/ animação da Splash
 src/lib/               auth (Supabase ou simulado), supabase, profile, store (salvo no aparelho),
-                       sync (compras na nuvem), id (UUID), money,
+                       sync (compras na nuvem), id (UUID), money, dates (datas em pt-BR),
                        validation, notice, pwa,
                        session (sair → Boas-vindas), photo-draft (foto à espera do recorte)
 src/theme/onda/        tokens gerados + fontes + useOnda()
@@ -158,6 +165,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 3/12 | **Etapa 2 (Figma aprovado e código):** Início lista as **3 compras mais recentes** (em andamento → agendadas, da mais próxima → finalizadas, da mais recente), com "Ver histórico". **Histórico agrupado por mês** (da criação; agendadas pela agenda). **Tocar numa finalizada abre o resumo** (tela 18, só leitura); as outras abrem a compra (`/compra?id=`). Segurar: **Usar como modelo** (folha Nova compra com nome do mês, orçamento da origem e a lista toda em Pendentes, sem preço) e **Excluir compra** (com confirmação; apaga na conta). Com o Início novo, **"Concluir compra" foi para a tela da compra** (provisório até a etapa 4). |
 | 3/12 | **Etapa 1 (código): compras na nuvem** (Supabase fase B). Tabelas `purchases` (situação: agendada, em montagem, comprando, finalizada; agenda e valor do caixa já previstos) e `purchase_items` (com categoria), RLS por dono. O aparelho continua sendo a fonte do que aparece na tela; a sincronização (`src/lib/sync.ts`) sobe as marcas e baixa as compras da conta. A compra antiga do aparelho sobe sozinha. **Concluir agora guarda a compra como finalizada** (antes apagava); o Início segue igual até a etapa 2. Sair limpa as compras do aparelho quando tudo já subiu. |
 | 3/12 | **Plano da V2 aprovado** (8 etapas, cada uma Figma → aprovação → código → PR): 0 ajustes da plataforma · 1 compras na nuvem (Supabase fase B) · 2 Início com lista de compras + histórico · 3 montagem → no mercado, com categorias e sugestões · 4 fechamento com valor do caixa e gauge · 5 dashboard por categoria · 6 agenda, lembretes e push · 7 parceiros. Decisões: **ping automático diário** no Supabase (cron da Cloudflare) em vez do plano Pro; **várias compras em andamento** ao mesmo tempo; **categorias fixas do app**, cada uma com sugestões; gauge = **orçamento vs. caixa** (dentro do orçamento = 100%; acima cai na proporção); dashboard **por compra** (fechamento e histórico). Histórico e compra compartilhada deixam de estar fora do escopo. |
 | 3/12 | **Etapa 0 (código):** sem zoom ao tocar nos campos (`maximum-scale=1`; campos já em 16 px); folha sobe com o teclado e arrasta para fechar; Meu perfil entra pela direita (web: animação na tela; app: `slide_from_right` no Stack); Worker da Cloudflare (`worker/index.js`) consulta o Supabase todo dia às 06:17 UTC. Convite para instalar o app: **modal central** (pedido do designer, não folha), com o ícone do app no topo; iPhone mostra os passos do Safari, Android chama o instalador do Chrome. Só no navegador do celular, no Início, uma vez por abertura; "Agora não" não mostra mais. |
@@ -211,8 +219,8 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 Plano da V2 (aprovado em 3/12; decisões na seção 6):
 
 1. **Etapa 0, ajustes da plataforma:** no ar. Falta testar no iPhone (zoom, teclado na folha, arrastar, perfil, convite de instalar) e conferir o ping do Supabase nos Logs da Cloudflare.
-2. **Etapa 1, compras na nuvem:** pronta no código. **Falta o designer rodar a migração `20261203000000_compras.sql` no SQL Editor** (passo a passo em `docs/supabase.md`, Fase B) e testar no iPhone.
-3. **Etapa 2, Início e histórico:** 3 compras mais recentes com selo (Agendada, Em andamento, Finalizada), "Ver histórico", segurar = Excluir / Usar como modelo.
+2. **Etapa 1, compras na nuvem:** no ar (migração rodada). Falta testar no iPhone.
+3. **Etapa 2, Início e histórico:** pronta no código (Figma 06 V2, 17 e 18). Falta testar no iPhone (segurar o cartão no Safari, excluir sincronizando entre aparelhos).
 4. **Etapa 3, montar e comprar:** Montagem (categorias + sugestões) → No mercado (Pendentes / No carrinho; Concluir no fim de No carrinho).
 5. **Etapa 4, fechamento:** valor do caixa + gauge.
 6. **Etapa 5, dashboard por categoria.**

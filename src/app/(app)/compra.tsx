@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import ClipboardList from 'lucide-react-native/icons/clipboard-list';
 import { Fragment, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -6,9 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdicionarItemSheet } from '@/components/compra/adicionar-item-sheet';
 import { ColocarNoCarrinhoSheet } from '@/components/compra/colocar-no-carrinho-sheet';
+import { ConcluirCompraSheet } from '@/components/compra/concluir-compra-sheet';
 import { BudgetSummary, Button, Divider, EmptyState, ItemRow, Tabs, TopBar } from '@/components/onda';
 import { formatBRL, subtotal } from '@/lib/money';
-import { actions, activePurchase, cartItems, pendingItems, spentCents, useStore, type Item } from '@/lib/store';
+import { actions, cartItems, pendingItems, purchaseById, spentCents, useStore, type Item } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
 // Tela 8 · Compra (lista vazia) e tela 10 · Compra em andamento
@@ -23,12 +24,16 @@ const itemTotal = (i: Item) => (i.unitPriceCents != null ? formatBRL(subtotal(i.
 
 export default function Compra() {
   const { color } = useOnda();
-  const purchase = useStore(activePurchase);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const purchase = useStore(purchaseById(id));
   const [adding, setAdding] = useState(false);
+  const [concluding, setConcluding] = useState(false);
   const [aba, setAba] = useState<Aba>('pendentes');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // Compra apagada (aqui ou em outro aparelho) ou link antigo: volta para o Início.
   if (!purchase) return <Redirect href="/inicio" />;
+  if (purchase.status === 'done') return <Redirect href={{ pathname: '/compra-finalizada', params: { id: purchase.id } }} />;
 
   const spent = spentCents(purchase);
   const pending = pendingItems(purchase);
@@ -93,6 +98,9 @@ export default function Compra() {
 
       <View style={styles.footer}>
         <Button label="Adicionar item" onPress={() => setAdding(true)} />
+        {/* PROVISÓRIO: o Início com várias compras (06) não tem mais "Concluir compra";
+            o fechamento ganha tela própria na etapa 4 (valor do caixa). */}
+        {cart.length > 0 ? <Button variant="ghost" label="Concluir compra" onPress={() => setConcluding(true)} /> : null}
       </View>
 
       <AdicionarItemSheet
@@ -118,6 +126,16 @@ export default function Compra() {
         onReturnToPending={() => {
           if (selected) actions.returnToPending(selected.id);
           setSelectedId(null);
+        }}
+      />
+      <ConcluirCompraSheet
+        visible={concluding}
+        purchase={purchase}
+        onClose={() => setConcluding(false)}
+        onConclude={() => {
+          setConcluding(false);
+          // Finalizada, a tela troca sozinha para o resumo (redirect acima).
+          actions.concludePurchase(purchase.id);
         }}
       />
     </SafeAreaView>
@@ -159,5 +177,6 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: space.xl,
     paddingBottom: space.xs,
+    gap: space.xs,
   },
 });
