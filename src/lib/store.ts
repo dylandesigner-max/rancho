@@ -288,8 +288,19 @@ export const actions = {
     setState(INITIAL);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
   },
-  createPurchase(name: string, budgetCents: number) {
+  /** Cria a compra (tela 7) e devolve o id. Com `template`, copia a lista: tudo em Pendentes, sem preço. */
+  createPurchase(name: string, budgetCents: number, template?: Purchase): string {
     const now = Date.now();
+    const items: Item[] = (template ? inListOrder(template) : []).map((i, index) => ({
+      id: newId(),
+      name: i.name,
+      category: i.category,
+      quantity: i.quantity,
+      unitPriceCents: null,
+      inCart: false,
+      createdAt: now + index,
+      updatedAt: now + index,
+    }));
     const purchase: Purchase = {
       id: newId(),
       name,
@@ -298,11 +309,25 @@ export const actions = {
       scheduledAt: null,
       checkoutCents: null,
       finishedAt: null,
-      items: [],
+      items,
       createdAt: now,
       updatedAt: now,
     };
-    commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`]);
+    commitPurchases([purchase, ...state.purchases], [`p:${purchase.id}`, ...items.map((i) => `i:${i.id}` as const)]);
+    return purchase.id;
+  },
+  /** Exclui a compra e os itens dela (no Supabase, os itens saem junto com a compra). */
+  deletePurchase(id: string) {
+    const purchase = state.purchases.find((p) => p.id === id);
+    if (!purchase) return;
+    const dirty = { ...state.dirty };
+    for (const key of [`p:${id}`, ...purchase.items.map((i) => `i:${i.id}`)] as RecordKey[]) delete dirty[key];
+    setState({
+      purchases: state.purchases.filter((p) => p.id !== id),
+      dirty,
+      deleted: [...state.deleted, `p:${id}`],
+    });
+    changeListeners.forEach((l) => l());
   },
   addItem(purchaseId: string, item: Pick<Item, 'name' | 'quantity' | 'unitPriceCents'> & { category?: string | null }) {
     const now = Date.now();
@@ -323,7 +348,7 @@ export const actions = {
   returnToPending(id: string) {
     updateItem(id, (i) => ({ ...i, inCart: false, cartAt: undefined }));
   },
-  /** Tela 13: a compra vira finalizada e sai do Início (o histórico chega na etapa 2). */
+  /** Tela 13: a compra vira finalizada e vai para o histórico. */
   concludePurchase(id: string) {
     const now = Date.now();
     updatePurchase(id, (p) => ({ ...p, status: 'done', finishedAt: now }));
@@ -353,10 +378,21 @@ export const actions = {
 // ---------------------------------------------------------------------------
 // Leituras.
 
-/** A compra aberta no Início: a mais recente em montagem ou comprando. */
-export function activePurchase(s: State): Purchase | null {
-  return s.purchases.find((p) => p.status === 'planning' || p.status === 'shopping') ?? null;
+/** Em montagem ou comprando: o selo "Em andamento". */
+export const isInProgress = (p: Purchase) => p.status === 'planning' || p.status === 'shopping';
+
+/** Ordem do Início: em andamento (a mais nova primeiro), agendadas (a mais próxima) e finalizadas (a mais recente). */
+export function compareForHome(a: Purchase, b: Purchase): number {
+  const rank = (p: Purchase) => (isInProgress(p) ? 0 : p.status === 'scheduled' ? 1 : 2);
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (a.status === 'scheduled') return (a.scheduledAt ?? a.createdAt) - (b.scheduledAt ?? b.createdAt);
+  if (a.status === 'done') return (b.finishedAt ?? b.updatedAt) - (a.finishedAt ?? a.updatedAt);
+  return b.createdAt - a.createdAt;
 }
+
+/** A compra pelo id (rota /compra?id=). */
+export const purchaseById = (id: string | undefined) => (s: State) =>
+  (id ? s.purchases.find((p) => p.id === id) : undefined) ?? null;
 
 /** Gasto = soma dos itens no carrinho que têm preço. */
 export function spentCents(purchase: Purchase): number {
@@ -369,6 +405,11 @@ export function spentCents(purchase: Purchase): number {
 /** Pendentes na ordem em que foram adicionados. */
 export function pendingItems(purchase: Purchase): Item[] {
   return purchase.items.filter((i) => !i.inCart).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Para copiar a lista: pendentes e itens do carrinho, na ordem em que entraram. */
+function inListOrder(purchase: Purchase): Item[] {
+  return [...purchase.items].sort((a, b) => a.createdAt - b.createdAt);
 }
 
 /** No carrinho, o último colocado primeiro. */

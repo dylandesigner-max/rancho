@@ -1,29 +1,33 @@
 import { Redirect, router } from 'expo-router';
 import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ConcluirCompraSheet } from '@/components/compra/concluir-compra-sheet';
+import { CartaoDaCompra } from '@/components/compra/cartao-da-compra';
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
-import { Avatar, BudgetSummary, Button, EmptyState } from '@/components/onda';
-import { actions, activePurchase, cartItems, firstName, spentCents, useStore } from '@/lib/store';
+import { usePurchaseOptions } from '@/components/compra/opcoes-da-compra';
+import { Avatar, Button, EmptyState } from '@/components/onda';
+import { actions, compareForHome, firstName, useStore } from '@/lib/store';
 import { space, text, useOnda } from '@/theme/onda';
 
-// Tela 6 · Início (vazio) e 06b · Início com compra em andamento
-// (Figma: Prototype → 06 · Início e 06b · Início com compra em andamento).
+// Tela 6 · Início (vazio) e 06 · Início com compras
+// (Figma: Prototype → 06 · Início e V2 · 06 · Início com compras).
+
+/** Quantas compras o Início mostra; as outras ficam no Histórico. */
+const HOME_LIMIT = 3;
 
 export default function Inicio() {
   const { color } = useOnda();
   const userName = useStore((s) => s.userName);
   const photoUri = useStore((s) => s.photoUri);
-  const purchase = useStore(activePurchase);
+  const purchases = useStore((s) => s.purchases);
+  const recent = useMemo(() => [...purchases].sort(compareForHome).slice(0, HOME_LIMIT), [purchases]);
   const [creating, setCreating] = useState(false);
-  const [concluding, setConcluding] = useState(false);
+  // Muda a cada abertura da folha: ela volta limpa (nome do mês, sem orçamento).
+  const [sheetKey, setSheetKey] = useState(0);
+  const options = usePurchaseOptions();
   const name = firstName(userName) || 'você';
-
-  const inCart = purchase ? cartItems(purchase).length : 0;
-  const total = purchase?.items.length ?? 0;
 
   // Sessão encerrada (ex.: saiu em outro lugar): volta para Boas-vindas.
   if (!userName) return <Redirect href="/" />;
@@ -45,18 +49,19 @@ export default function Inicio() {
         />
       </View>
 
-      {purchase ? (
-        <ScrollView style={styles.flex} contentContainerStyle={styles.purchase}>
-          <View style={styles.purchaseHead}>
-            <Text style={[text.caption, { color: color.text.secondary }]}>Compra em andamento</Text>
-            <Text style={[text.heading.large, { color: color.text.primary }]}>{purchase.name}</Text>
-            <Text style={[text.body.small, { color: color.text.secondary }]}>
-              {total === 0 ? 'Nenhum item na lista ainda' : `${inCart} de ${total} itens no carrinho`}
+      {recent.length > 0 ? (
+        <ScrollView style={styles.flex} contentContainerStyle={styles.list}>
+          <View style={styles.listTitle}>
+            <Text style={[text.heading.small, styles.flex, { color: color.text.primary }]} accessibilityRole="header">
+              Suas compras
             </Text>
+            <Pressable onPress={() => router.push('/historico')} accessibilityRole="link" hitSlop={12}>
+              <Text style={[text.label.medium, { color: color.text.brand }]}>Ver histórico</Text>
+            </Pressable>
           </View>
-          <Pressable onPress={() => router.push('/compra')} accessibilityRole="button" accessibilityLabel="Abrir a compra">
-            <BudgetSummary budgetCents={purchase.budgetCents} spentCents={spentCents(purchase)} />
-          </Pressable>
+          {recent.map((p) => (
+            <CartaoDaCompra key={p.id} purchase={p} onLongPress={() => options.open(p)} />
+          ))}
         </ScrollView>
       ) : (
         <View style={styles.empty}>
@@ -69,36 +74,26 @@ export default function Inicio() {
       )}
 
       <View style={styles.footer}>
-        {purchase ? (
-          <>
-            <Button label="Continuar compra" onPress={() => router.push('/compra')} />
-            <Button variant="ghost" label="Concluir compra" onPress={() => setConcluding(true)} />
-          </>
-        ) : (
-          <Button label="Nova compra" onPress={() => setCreating(true)} />
-        )}
+        <Button
+          label="Nova compra"
+          onPress={() => {
+            setSheetKey((k) => k + 1);
+            setCreating(true);
+          }}
+        />
       </View>
 
       <NovaCompraSheet
+        key={sheetKey}
         visible={creating}
         onClose={() => setCreating(false)}
         onCreate={(purchaseName, budgetCents) => {
-          actions.createPurchase(purchaseName, budgetCents);
+          const id = actions.createPurchase(purchaseName, budgetCents);
           setCreating(false);
-          router.push('/compra');
+          router.push({ pathname: '/compra', params: { id } });
         }}
       />
-      {purchase ? (
-        <ConcluirCompraSheet
-          visible={concluding}
-          purchase={purchase}
-          onClose={() => setConcluding(false)}
-          onConclude={() => {
-            setConcluding(false);
-            actions.concludePurchase(purchase.id);
-          }}
-        />
-      ) : null}
+      {options.sheets}
     </SafeAreaView>
   );
 }
@@ -126,14 +121,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.xl,
   },
-  purchase: {
+  list: {
     paddingHorizontal: space.xl,
     paddingTop: space['2xl'],
     paddingBottom: space.md,
-    gap: space.md,
+    gap: space.sm,
   },
-  purchaseHead: {
-    gap: space['3xs'],
+  listTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   footer: {
     paddingHorizontal: space.xl,

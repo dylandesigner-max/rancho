@@ -6,7 +6,7 @@ import { pendingItems, spentCents, type Purchase } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
 // Tela 13 · Concluir compra (Figma: Prototype → 13 · Concluir compra).
-// Concluir: a compra vira finalizada e sai do Início (fica guardada para o histórico da etapa 2).
+// Concluir: a compra vira finalizada e vai para o histórico.
 
 type ConcluirCompraSheetProps = {
   visible: boolean;
@@ -55,8 +55,7 @@ export function ConcluirCompraSheet({ visible, purchase, onClose, onConclude }: 
         </Text>
       </View>
       <Text style={[text.caption, { color: color.text.tertiary }]}>
-        Ao concluir, a compra sai deste aparelho e o Início fica pronto para a próxima. O histórico de compras fica
-        para uma próxima versão.
+        Ao concluir, a compra vai para o histórico e continua na sua conta.
       </Text>
     </BottomSheet>
   );

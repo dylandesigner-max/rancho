@@ -10,7 +10,8 @@ type ItemRowProps = {
   /** Valor à direita (estimado ou subtotal). Sem valor, some. */
   amount?: string;
   status: 'pending' | 'inCart';
-  onPress: () => void;
+  /** Sem onPress, a linha é só leitura (compra finalizada). */
+  onPress?: () => void;
 };
 
 /**
@@ -24,7 +25,8 @@ export function ItemRow({ name, detail, amount, status, onPress }: ItemRowProps)
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={`${name}, ${detail}${amount ? `, ${amount}` : ''}${inCart ? ', no carrinho' : ''}`}
       style={({ pressed }) => [
         styles.root,
