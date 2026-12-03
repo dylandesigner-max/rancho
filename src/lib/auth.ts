@@ -62,8 +62,11 @@ function failure(error: unknown, fallback: AuthFailure = 'unknown'): AuthResult 
 
 /** Guarda no aparelho o nome, o e-mail e a foto da conta que acabou de entrar. */
 async function rememberUser(userId: string, email: string, fallbackName: string) {
-  const profile = await fetchProfile(userId).catch(() => ({ name: '', photoUri: null }));
-  actions.signIn(profile.name || fallbackName, email, profile.photoUri);
+  const profile = await fetchProfile(userId).catch(() => null);
+  actions.signIn(profile?.name || fallbackName, email, profile?.photoUri ?? null, {
+    birthday: profile?.birthday ?? null,
+    phone: profile?.phone ?? null,
+  });
   // Traz as compras da conta (e sobe as que já estavam no aparelho).
   void syncPurchases();
 }

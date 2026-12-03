@@ -1,17 +1,17 @@
 import { router } from "expo-router";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Avatar, ListItem, TopBar } from "@/components/onda";
+import { CabecalhoDaAba } from "@/components/navegacao/cabecalho-da-aba";
+import { Avatar, ListItem } from "@/components/onda";
 import { Grupo } from "@/components/perfil/grupo";
-import { useSlideIn } from "@/components/perfil/use-slide-in";
 import { signOut } from "@/lib/auth";
 import { showNotice } from "@/lib/notice";
 import { goToWelcome } from "@/lib/session";
 import { useStore, type Appearance } from "@/lib/store";
 import { space, text, useOnda } from "@/theme/onda";
 
-// Tela 14 · Meu perfil (Figma: Prototype → 14 · Meu perfil).
+// Aba Perfil = menu (Figma: V2 · 5 · Navegação → Perfil; antes 14 · Meu perfil).
 
 const appearanceLabel: Record<Appearance, string> = {
   system: "Automático",
@@ -32,15 +32,13 @@ export default function Perfil() {
   const userEmail = useStore((s) => s.userEmail);
   const photoUri = useStore((s) => s.photoUri);
   const appearance = useStore((s) => s.appearance);
-  const slide = useSlideIn();
 
   return (
-    <Animated.View style={[styles.root, slide.style]}>
       <SafeAreaView
-        edges={["top", "bottom"]}
+        edges={["top"]}
         style={[styles.root, { backgroundColor: color.bg.canvas }]}
       >
-        <TopBar title="Meu perfil" onBack={slide.back} />
+        <CabecalhoDaAba title="Perfil" />
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.head}>
             <Avatar
@@ -65,15 +63,12 @@ export default function Perfil() {
 
           <Grupo title="Conta">
             <ListItem
-              label="Foto de perfil"
+              label="Dados pessoais"
               chevron
-              onPress={() => router.push("/foto-de-perfil")}
+              onPress={() => router.push("/dados-pessoais")}
             />
-            <ListItem
-              label="Editar nome"
-              chevron
-              onPress={() => router.push("/editar-perfil")}
-            />
+            {/* PROVISÓRIO: a tela Parceiros (com quantos você tem) vem na etapa de Parceiros. */}
+            <ListItem label="Parceiros" value="Em breve" />
             <ListItem label="Forma de entrada" value="E-mail" />
           </Grupo>
 
@@ -116,7 +111,6 @@ export default function Perfil() {
           </Grupo>
         </ScrollView>
       </SafeAreaView>
-    </Animated.View>
   );
 }
 
@@ -126,7 +120,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: space.xl,
-    paddingTop: space.xl,
+    paddingTop: space.xs,
     paddingBottom: space.xl,
     gap: space.xl,
   },
