@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConcluirCompraSheet } from '@/components/compra/concluir-compra-sheet';
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
 import { Avatar, BudgetSummary, Button, EmptyState } from '@/components/onda';
-import { actions, cartItems, firstName, spentCents, useStore } from '@/lib/store';
+import { actions, activePurchase, cartItems, firstName, spentCents, useStore } from '@/lib/store';
 import { space, text, useOnda } from '@/theme/onda';
 
 // Tela 6 · Início (vazio) e 06b · Início com compra em andamento
@@ -17,7 +17,7 @@ export default function Inicio() {
   const { color } = useOnda();
   const userName = useStore((s) => s.userName);
   const photoUri = useStore((s) => s.photoUri);
-  const purchase = useStore((s) => s.purchase);
+  const purchase = useStore(activePurchase);
   const [creating, setCreating] = useState(false);
   const [concluding, setConcluding] = useState(false);
   const name = firstName(userName) || 'você';
@@ -95,7 +95,7 @@ export default function Inicio() {
           onClose={() => setConcluding(false)}
           onConclude={() => {
             setConcluding(false);
-            actions.concludePurchase();
+            actions.concludePurchase(purchase.id);
           }}
         />
       ) : null}

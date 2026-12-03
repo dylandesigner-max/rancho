@@ -76,7 +76,7 @@ Nunca implemente UI no código antes da tela estar aprovada no Figma. Os tokens 
 - Ícones: Lucide, sempre importados por arquivo (`lucide-react-native/icons/arrow-left`), nunca do pacote inteiro.
 - Telas de entrada em `src/app/(auth)/`; o resto do app vai em `src/app/(app)/`.
 - Contas: Supabase (`src/lib/auth.ts`, `src/lib/supabase.ts`, `src/lib/profile.ts`; banco em `supabase/migrations/`, ver `docs/supabase.md`). Sem as chaves `EXPO_PUBLIC_SUPABASE_*` no build, o app usa o modo SIMULADO (e-mails com "erro" simulam falha). Nunca coloque a secret/service_role key no app.
-- Estado do app (usuário e compra) em `src/lib/store.ts`, salvo no aparelho (AsyncStorage; `localStorage` no PWA). Dinheiro: use `src/lib/money.ts` (centavos inteiros, `formatBRL`, `digitsToCents`, `subtotal`).
+- Estado do app (usuário e compras) em `src/lib/store.ts`, salvo no aparelho (AsyncStorage; `localStorage` no PWA) e sincronizado com o Supabase por `src/lib/sync.ts` (toda mudança de compra passa pelas `actions`, que marcam o que sobe). Dinheiro: use `src/lib/money.ts` (centavos inteiros, `formatBRL`, `digitsToCents`, `subtotal`).
 - Trechos de interface ainda não desenhados ficam marcados com `// PROVISÓRIO` e devem ser trocados quando a tela for aprovada no Figma.
 - Folhas inferiores: use `BottomSheet` do Onda. Animações dentro de `Modal` com o `Animated` do React Native (as de entrada do Reanimated não rodam no Modal na web).
 - Nunca passe dados pessoais (e-mail etc.) por parâmetro de rota: na versão web eles aparecem na URL.
