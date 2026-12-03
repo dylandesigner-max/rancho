@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { UpdateBanner } from '@/components/onda';
 import { AnimatedSplash } from '@/components/splash/animated-splash';
+import { InstallInvite } from '@/components/pwa/install-invite';
 import { initAuth } from '@/lib/auth';
 import { applyThemeColor, applyUpdate, registerServiceWorker, useUpdateReady } from '@/lib/pwa';
 import { hydrateStore, useStoreHydrated } from '@/lib/store';
@@ -21,6 +22,7 @@ export default function RootLayout() {
   const [authReady, setAuthReady] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const updateReady = useUpdateReady();
+  const pathname = usePathname();
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const ready = (fontsLoaded || !!fontError) && hydrated && authReady;
   const finishSplash = useCallback(() => setSplashDone(true), []);
@@ -57,8 +59,12 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: color.bg.canvas },
-        }}
-      />
+        }}>
+        {/* Meu perfil entra pela direita. Na web, a animação fica na própria tela (useSlideIn). */}
+        <Stack.Screen name="(app)/perfil" options={{ animation: 'slide_from_right' }} />
+      </Stack>
+      {/* Convite para instalar (só no navegador do celular): no Início, depois da splash. */}
+      {splashDone && pathname === '/inicio' ? <InstallInvite /> : null}
       {updateReady && !updateDismissed && splashDone ? (
         <UpdateBanner onUpdate={applyUpdate} onDismiss={() => setUpdateDismissed(true)} />
       ) : null}

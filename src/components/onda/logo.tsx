@@ -91,13 +91,15 @@ type LogoProps = {
   /** full = símbolo + wordmark; mark = só o símbolo. */
   variant?: 'full' | 'mark';
   width: number;
+  /** Troca bg/brand e bg/canvas: símbolo claro sobre fundo verde (ex.: ícone do app). */
+  inverted?: boolean;
 };
 
-export function Logo({ variant = 'full', width }: LogoProps) {
+export function Logo({ variant = 'full', width, inverted = false }: LogoProps) {
   const { color } = useOnda();
   const paints: Record<Paint, string> = {
-    brand: color.bg.brand,
-    canvas: color.bg.canvas,
+    brand: inverted ? color.bg.canvas : color.bg.brand,
+    canvas: inverted ? color.bg.brand : color.bg.canvas,
     word: color.text.primary,
   };
   const { viewBox, shapes } = variant === 'full' ? FULL : MARK;

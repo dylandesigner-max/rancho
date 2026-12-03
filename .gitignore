@@ -41,3 +41,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# gerado no build (scripts/build-worker.mjs)
+worker/config.json

@@ -23,8 +23,9 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        {/* viewport-fit=cover: o app desenha até as bordas e respeita a área segura (notch, barra inferior). */}
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        {/* viewport-fit=cover: o app desenha até as bordas e respeita a área segura (notch, barra inferior).
+            maximum-scale=1: o navegador não dá zoom ao tocar num campo (e o zoom não fica preso). */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
         <meta name="description" content="Planeje a compra do mês, controle o orçamento no mercado e aprenda com o histórico." />
 
         <link rel="manifest" href="/manifest.webmanifest" />

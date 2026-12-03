@@ -1,13 +1,16 @@
-// Publicação do PWA na Cloudflare (Workers com arquivos estáticos).
-// O site é a pasta dist/ gerada por `npm run build:web`. Passo a passo em docs/pwa.md.
 {
   "name": "rancho",
   "compatibility_date": "2026-10-01",
+  // Worker só para o ping diário no Supabase (ver worker/index.js); o site continua estático.
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./dist",
-    // /inicio serve inicio.html (endereços sem .html).
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    // Endereço desconhecido: abre o app e o Expo Router mostra a tela certa.
     "not_found_handling": "single-page-application"
+  },
+  "triggers": {
+    // Todo dia às 06:17 (UTC). O Supabase gratuito pausa depois de 7 dias sem uso.
+    "crons": ["17 6 * * *"]
   }
 }
