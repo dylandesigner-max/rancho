@@ -254,7 +254,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
 6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). No ar (migração `20261203120000_navegacao_e_agenda.sql` rodada em 3/12). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
 7. **Etapa 6, dashboard por categoria:** pronta no código (Figma V2 · 6). Falta testar no iPhone.
-8. **Etapa 7, push dos lembretes:** pronta no código (Figma V2 · 7). Para ligar: rodar `20261204120000_lembretes.sql`, gerar as chaves VAPID e cadastrar `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (build), `VAPID_PRIVATE_KEY` e `SUPABASE_SECRET_KEY` (segredos do Worker) na Cloudflare ([`docs/lembretes.md`](docs/lembretes.md)). Falta testar no iPhone instalado. Desenhar o caso "navegador sem push" (provisório).
+8. **Etapa 7, push dos lembretes:** pronta no código (Figma V2 · 7). Migração `20261204120000_lembretes.sql` rodada em 4/12. Para ligar: gerar as chaves VAPID e cadastrar `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (build), `VAPID_PRIVATE_KEY` e `SUPABASE_SECRET_KEY` (segredos do Worker) na Cloudflare ([`docs/lembretes.md`](docs/lembretes.md)). Falta testar no iPhone instalado. Desenhar o caso "navegador sem push" (provisório).
 9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
 
 Fora do plano, ainda pendente: ícone do app no Figma; e-mails do Supabase em português (SMTP próprio); login com Google; textos de Termos e Privacidade.
