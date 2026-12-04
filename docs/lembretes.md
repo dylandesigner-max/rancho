@@ -73,5 +73,5 @@ O `VAPID_SUBJECT` (endereço do site, para o serviço de push saber quem manda) 
 - **iPhone só com o app instalado** (iOS 16.4+). No Safari comum não há push.
 - **Permissão negada** só volta pelos ajustes do aparelho (a tela de Lembretes explica o caminho).
 - **Um aparelho avisa uma conta só:** se outra pessoa entrar no mesmo aparelho, os avisos passam a ser dela.
-- **Compra compartilhada** (etapa 8): por enquanto só o dono da compra recebe.
+- **Compra compartilhada** (etapa 8): recebem quem criou e quem aceitou o convite da compra (com a migração de parceiros rodada).
 - **Atraso de até 1 minuto** (o Worker roda a cada minuto) mais o tempo do serviço de push.

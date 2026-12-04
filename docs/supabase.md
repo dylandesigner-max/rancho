@@ -148,3 +148,37 @@ A migração `supabase/migrations/20261204120000_lembretes.sql` cria duas tabela
 | `claim_due_reminders()` | Chamada pelo Worker da Cloudflare a cada minuto, com a chave secreta. O app não consegue chamar. |
 
 Passo a passo completo (migração, chaves do push e segredos na Cloudflare) em [`docs/lembretes.md`](lembretes.md).
+
+## Etapa 8: parceiros e compras compartilhadas
+
+A migração `supabase/migrations/20261205120000_parceiros.sql` cria duas tabelas, as funções do app e o tempo real:
+
+| Peça | Para quê |
+|---|---|
+| `partnerships` | Convites e parcerias (quem convidou, e-mail convidado, `pending` ou `accepted`). O app só lê; tudo muda pelas funções abaixo. |
+| `invite_partner(email)` | Convida pelo e-mail. A resposta é sempre a mesma (não revela se a pessoa tem conta). Se ela já tinha convidado você, vira parceria na hora. Até 20 convites esperando. |
+| `respond_partner_invite`, `remove_partnership` | Aceitar/recusar; remover parceiro ou cancelar convite (remover também tira cada um das compras do outro). |
+| `purchase_members` | Quem foi convidado para cada compra (`invited`) e quem aceitou (`accepted`). |
+| `share_purchase(compra, pessoas)` | Só quem criou, em compra não concluída, e só para parceiros. Marcados recebem convite; desmarcados saem. |
+| `respond_purchase_invite`, `leave_purchase` | Aceitar/recusar a compra; sair de uma compra de outra pessoa. |
+| `list_partners()`, `list_purchase_people()` | Listas que o app mostra (parceiros, convites e as pessoas de cada compra, com nome e e-mail). |
+
+Regras de acesso novas: quem **aceitou** a compra vê, edita os itens, põe no carrinho e conclui (`can_use_purchase`). **Só quem criou exclui**, e ninguém troca o dono (gatilho `purchases_keep_owner`). Convidado que ainda não aceitou não vê a compra. Os lembretes por push passam a chegar também para quem aceitou.
+
+**Tempo real:** a migração inclui `purchases`, `purchase_items`, `purchase_members` e `partnerships` na publicação `supabase_realtime`. O app ouve as mudanças (já filtradas pelas regras de acesso) e sincroniza em segundos.
+
+**Sem a migração, nada quebra:** a tela Parceiros mostra o estado vazio e os convites dão erro de conexão; compras continuam como antes.
+
+### Passo a passo (uma vez)
+1. Supabase → **SQL Editor** → **New query**.
+2. Cole o conteúdo inteiro de `supabase/migrations/20261205120000_parceiros.sql` e clique em **Run**. Deve aparecer "Success".
+3. Em **Table Editor** aparecem `partnerships` e `purchase_members`. Em **Database → Publications → supabase_realtime** aparecem as 4 tabelas.
+
+### Como testar com duas contas
+1. Celular A (sua conta) e celular B (ou aba anônima no computador) com outra conta.
+2. A: **Perfil → Parceiros → Convidar parceiro**, e-mail da conta B.
+3. B: abre o Início (ou Perfil → Parceiros) e toca em **Aceitar**. Em A, a pessoa aparece em "Seus parceiros".
+4. A: segura uma compra não concluída → **Compartilhar com parceiros** → marca B → **Salvar**.
+5. B: aceita o convite da compra no Início. O cartão mostra "Com <nome de A>".
+6. Com os dois abertos, adicione um item ou ponha no carrinho em um: aparece no outro em segundos.
+7. B segurando a compra vê **Sair da compra** (não Excluir). Sair tira a compra só de B.

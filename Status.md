@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 4/12/2026 · **V2, etapa 7 no código:** lembretes por push (folha "Quer receber os lembretes?" depois de agendar, tela Perfil → Lembretes, Worker da Cloudflare envia a cada minuto). Falta configurar as chaves (ver [`docs/lembretes.md`](docs/lembretes.md)). Etapas 0 a 6 no ar.
+> **Última atualização:** 5/12/2026 · **V2, etapa 8 no código:** parceiros (convite por e-mail, tela Perfil → Parceiros, compartilhar compra, convites no Início, tempo real). Falta rodar a migração `20261205120000_parceiros.sql` (ver [`docs/supabase.md`](docs/supabase.md)). Etapas 0 a 7 no ar.
 
 ---
 
@@ -68,11 +68,13 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 5 (V2) | Navegação: barra de abas Compras · Agenda · Histórico · Perfil | `V2 · 5 · Navegação` (221:6440) | ✅ | ✅ `src/app/(app)/(tabs)/_layout.tsx` (Início sem avatar; Histórico e Perfil viram abas com título grande) |
 | 5 (V2) | Agenda: calendário mensal (setas passam os meses; ponto laranja = compra agendada) | `V2 · 5 · Navegação` → Agenda (225:7076, 225:7536) | ✅ | ✅ `src/app/(app)/(tabs)/agenda.tsx` + `src/components/agenda/calendario.tsx` (⚠️ dica antes de tocar num dia provisória) |
 | 5 (V2) | Agendar compra (folha: dia, nome, orçamento, horário, lembretes) | `V2 · 5 · Navegação` → Agendar compra (225:7274, 225:7734) | ✅ | ✅ `src/components/agenda/agendar-compra-sheet.tsx` |
-| 5 (V2) | Perfil (menu: Dados pessoais, Parceiros, Forma de entrada, Aparência…) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/(tabs)/perfil.tsx` (⚠️ Parceiros "Em breve" até a etapa 8; Termos/Privacidade "Em breve") |
+| 5 (V2) | Perfil (menu: Dados pessoais, Parceiros, Forma de entrada, Aparência…) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/(tabs)/perfil.tsx` (⚠️ Termos/Privacidade "Em breve") |
 | 5 (V2) | Dados pessoais (foto, nome, e-mail só leitura, aniversário e telefone opcionais) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/dados-pessoais.tsx` |
 | 6 (V2) | Dashboard por categoria (bloco do Fechamento; com e sem compra anterior) | `V2 · 6 · Dashboard por categoria` (231:7672) | ✅ | ✅ `src/components/compra/por-categoria.tsx` + `src/lib/category-spend.ts` |
 | 7 (V2) | Ativar lembretes (folha depois de agendar; "Instalar o app" no iPhone pelo Safari) | `V2 · 7 · Lembretes` (235:7979) | ✅ | ✅ `src/components/lembretes/ativar-lembretes-sheet.tsx` (aberta pela Agenda) |
 | 7 (V2) | Lembretes (Perfil → Lembretes: Ativados, Desativados, Bloqueados, Instalar o app) | `V2 · 7 · Lembretes` (235:7979) | ✅ | ✅ `src/app/(app)/lembretes.tsx` + `src/lib/push.web.ts` (⚠️ navegador sem push: texto provisório) |
+| 8 (V2) | Parceiros (Perfil → Parceiros: vazio, convites recebidos, seus parceiros, convites enviados; convidar e remover) | `V2 · 8 · Parceiros` (241:8874) | ✅ | ✅ `src/app/(app)/parceiros.tsx` + `src/components/parceiros/` + `src/lib/partners.ts` |
+| 8 (V2) | Compartilhar compra (folha com os parceiros; "Com Ana" no cartão; convites no Início) | `V2 · 8 · Parceiros` (241:8874) | ✅ | ✅ `compartilhar-compra-sheet.tsx`, `convites-recebidos.tsx`, `opcoes-da-compra.tsx` (⚠️ confirmação "Sair da compra" provisória) |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -103,7 +105,7 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | Logo (Full, Mark) | 30:32 | Vetores do Branding; cores = `bg/brand`, `bg/canvas`, `text/primary`. |
 | Button (Primary: Default, Pressed, Disabled, Loading) | 35:11 | Altura 60, face 52 + borda 3D de 8 px (`bg/brand-pressed`). Pressionado afunda 8. |
 | SocialButton (Apple, Google) | 35:23 | Textos oficiais pt-BR. Apple só no iOS; no app final usar botão nativo. |
-| Ícones (Lucide, 24, traço 2) | vários | arrow-left, eye, eye-off, circle-alert, loader-circle, check, mail-check, shopping-basket, clipboard-list, x, minus, plus, chevron-right, camera, refresh-cw, bell, bell-off (etapa 7). No código: import por arquivo (`lucide-react-native/icons/<nome>`). |
+| Ícones (Lucide, 24, traço 2) | vários | arrow-left, eye, eye-off, circle-alert, loader-circle, check, mail-check, shopping-basket, clipboard-list, x, minus, plus, chevron-right, camera, refresh-cw, bell, bell-off (etapa 7), users (etapa 8, 241:123). No código: import por arquivo (`lucide-react-native/icons/<nome>`). |
 | IconButton | 46:25 | Área de toque 44. |
 | TextField (Default, Focus, Filled, Error) | 46:69 | Campo 52, borda 1 (2 em foco/erro). |
 | Checkbox (false, true) | 54:16 | Linha inteira tocável. |
@@ -135,6 +137,8 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | CalendarDay (Default, Today, Selected, Outside) | 224:122 | Dia do calendário, círculo 44. Hoje em `text/brand`; selecionado em `bg/brand`; fora do mês em `text/disabled`. Ponto 5 `bg/accent` quando há compra agendada. |
 | CategoryRow (Trend: Up, Down, Neutral) | 230:226 | Linha do dashboard por categoria (mín. 64): imagem 40 (`radius/sm`) em `category/*/bg` com ícone em `category/*/icon`; nome (Label/Large) e "itens · %" (Body/Small); valor (Amount/Small) e comparação (Caption): Up = seta `icon/danger` + `text/danger` (gastou mais), Down = seta `icon/brand` + `text/success` (gastou menos), Neutral = `text/secondary`. Ícones novos arrow-up e arrow-down. |
 | CategoryBar | 230:227 | Barra de 12 com uma fatia por categoria (`category/*/icon`), largura proporcional ao gasto, 2 de respiro, cantos `radius/full`; fatia mínima de 4. |
+| PartnerRow (Trailing: Chevron, Selected, Unselected, Remove) | 241:166 | Linha de pessoa (mín. 64): Avatar Small, nome (Label/Large) e e-mail ou situação (Body/Small); à direita chevron, Checkbox (folha Compartilhar) ou X (convite enviado). |
+| InviteCard | 241:167 | Cartão de convite recebido (`bg/surface`, contorno `border/brand-subtle`): avatar de quem convidou, título, detalhe e Recusar (Ghost) + Aceitar (Primary). Mostrado no topo do Início e em Parceiros. |
 
 ## 5. Código
 
@@ -189,6 +193,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 5/12 | **Etapa 8 (Figma aprovado e código): parceiros.** Parceria por **convite de e-mail** com resposta genérica; vira parceria quando a pessoa aceita (ou na hora, se ela também tinha convidado). **Qualquer compra não concluída** pode ser compartilhada, só com parceiros, e **a pessoa aceita antes** de ver. Quem aceitou **faz tudo menos excluir**: adiciona e edita itens, põe no carrinho e **conclui** (mantido pelo designer). Quem não criou vê **Sair da compra** no lugar de Excluir. Remover o parceiro tira cada um das compras do outro. Mudanças chegam **na hora** (tempo real do Supabase) e os lembretes por push vão também para quem aceitou. Cartão mostra "Com <nome>". Tela Parceiros mora no Perfil; convites recebidos aparecem no topo do Início. |
 | 4/12 | **Etapa 7 (Figma aprovado e código): lembretes por push.** Envio pelo **Worker da Cloudflare a cada minuto** (cron `* * * * *`), sem serviço novo: `claim_due_reminders()` no Supabase separa e anota os lembretes vencidos (só compras ainda agendadas e no futuro; tolerância de 15 min; remarcar libera de novo) e o Worker cifra e manda (Web Push com VAPID, sem biblioteca). **Permissão pedida ao agendar**: depois da primeira compra agendada com lembrete, folha "Quer receber os lembretes?" (uma vez por aparelho); depois, só em Perfil → Lembretes. **iPhone sem o app instalado**: a folha e a tela mostram "Como instalar" (abre o convite de instalação). Aviso: "<nome> é amanhã" + "Sábado, 9h · orçamento de R$ X. Toque para revisar a lista."; tocar abre a compra. Um aparelho avisa uma conta só; sair da conta apaga a inscrição. Chave secreta do Supabase só como segredo do Worker. |
 | 4/12 | **Etapa 6 (Figma aprovado e código): dashboard por categoria** dentro do Fechamento (entre os valores e a lista; aparece também pelo Histórico). Base = **soma do app** (itens no carrinho com preço), nas 9 categorias fixas; percentuais inteiros fecham 100 (maiores restos). Barra de fatias + **todas as categorias com gasto** (designer preferiu não cortar nas 5 maiores). Cada categoria se compara com a **compra finalizada anterior** (a mais recente antes desta com algum preço): **vermelho com seta para cima = gastou mais** (mantido vermelho pelo designer), verde para baixo = menos, "Igual a <mês>" abaixo de R$ 1, "Não teve em <mês>" se a categoria é nova. Sem compra anterior: legenda "Na próxima compra, cada categoria se compara com esta". Sem item com preço: o bloco não aparece. |
 | 3/12 | **Etapa 5 (Figma aprovado e código): navegação.** Novo plano (pedido do designer): 5 navegação · 6 dashboard por categoria · 7 agenda com push · 8 parceiros. **Barra de abas** Compras · Agenda · Histórico · Perfil (ativa com ícone num quadrado `bg/brand-subtle` e contorno em cima, ajustes do designer). **Perfil vira menu**; dados ficam em **Dados pessoais** (foto, nome, e-mail só leitura, aniversário dd/mm e telefone, ambos opcionais; **sem CPF**). **Parceiros mora dentro do menu** (não vira aba). **Agenda com calendário**: setas passam os meses; tocar num dia vazio (de hoje em diante) abre **Agendar compra** nesse dia (nome, orçamento obrigatório, horário, lembretes 2 dias / 1 dia / 1 hora / 30 min, padrão 1 dia + 1 hora); dia com compra mostra os cartões e "Agendar outra compra neste dia". Lembretes ficam salvos (`purchases.reminders`); o **aviso de verdade (push) chega na etapa 7**; até lá, avisos dentro do app. Para a etapa 8: convite por e-mail com resposta genérica ("Se essa pessoa tiver conta…"), convites para compras só entre parceiros. |
@@ -255,6 +260,6 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). No ar (migração `20261203120000_navegacao_e_agenda.sql` rodada em 3/12). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
 7. **Etapa 6, dashboard por categoria:** pronta no código (Figma V2 · 6). Falta testar no iPhone.
 8. **Etapa 7, push dos lembretes:** pronta no código (Figma V2 · 7). Migração `20261204120000_lembretes.sql` rodada em 4/12. Para ligar: gerar as chaves VAPID e cadastrar `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (build), `VAPID_PRIVATE_KEY` e `SUPABASE_SECRET_KEY` (segredos do Worker) na Cloudflare ([`docs/lembretes.md`](docs/lembretes.md)). Falta testar no iPhone instalado. Desenhar o caso "navegador sem push" (provisório).
-9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
+9. **Etapa 8, parceiros:** pronta no código (Figma V2 · 8). Para ligar: rodar a migração `20261205120000_parceiros.sql` ([`docs/supabase.md`](docs/supabase.md), seção Etapa 8). Falta testar com duas contas em dois celulares (convite, compartilhar, tempo real, sair da compra) e desenhar a confirmação "Sair da compra" (provisória).
 
 Fora do plano, ainda pendente: ícone do app no Figma; e-mails do Supabase em português (SMTP próprio); login com Google; textos de Termos e Privacidade.
