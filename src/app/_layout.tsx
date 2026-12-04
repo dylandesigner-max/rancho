@@ -64,8 +64,9 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: color.bg.canvas },
         }}
       />
-      {/* Convite para instalar (só no navegador do celular): no Início, depois da splash. */}
-      {splashDone && pathname === '/inicio' ? <InstallInvite /> : null}
+      {/* Convite para instalar (só no navegador do celular): sozinho no Início, depois da splash;
+          em qualquer tela pelo "Como instalar" dos Lembretes. */}
+      {splashDone ? <InstallInvite auto={pathname === '/inicio'} /> : null}
       {updateReady && !updateDismissed && splashDone ? (
         <UpdateBanner
           onUpdate={applyUpdate}

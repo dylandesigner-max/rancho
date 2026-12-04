@@ -18,6 +18,8 @@ for (const file of ['.env.local', '.env']) {
 
 const url = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
 const key = (process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
+// Chave pública do push (a mesma que o app usa para inscrever o aparelho).
+const vapidPublicKey = (process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '').trim();
 
-writeFileSync(resolve(root, 'worker/config.json'), `${JSON.stringify({ url, key }, null, 2)}\n`);
+writeFileSync(resolve(root, 'worker/config.json'), `${JSON.stringify({ url, key, vapidPublicKey }, null, 2)}\n`);
 console.log(url && key ? 'worker/config.json: Supabase configurado.' : 'worker/config.json: sem Supabase (ping desligado).');

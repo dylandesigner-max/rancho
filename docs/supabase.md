@@ -135,3 +135,16 @@ As regras de acesso (RLS) continuam as mesmas: cada pessoa só vê o próprio pe
 1. Supabase → **SQL Editor** → **New query**.
 2. Cole o conteúdo inteiro de `supabase/migrations/20261203120000_navegacao_e_agenda.sql` e clique em **Run**. Deve aparecer "Success".
 3. Em **Table Editor → purchases** aparece a coluna `reminders`; em `profiles`, `birthday` e `phone`.
+
+## Etapa 7: lembretes por push
+
+A migração `supabase/migrations/20261204120000_lembretes.sql` cria duas tabelas e duas funções:
+
+| Peça | Para quê |
+|---|---|
+| `push_subscriptions` | Aparelhos que aceitaram os lembretes (um por navegador/app instalado). Cada pessoa só lê e apaga os próprios. |
+| `save_push_subscription(...)` | O app inscreve (ou atualiza) este aparelho na conta de quem entrou. |
+| `reminder_deliveries` | Lembretes já enviados, para não repetir. Só o Worker mexe (RLS ligada, sem regras para o app). |
+| `claim_due_reminders()` | Chamada pelo Worker da Cloudflare a cada minuto, com a chave secreta. O app não consegue chamar. |
+
+Passo a passo completo (migração, chaves do push e segredos na Cloudflare) em [`docs/lembretes.md`](lembretes.md).
