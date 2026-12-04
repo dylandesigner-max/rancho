@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 3/12/2026 · **V2, etapa 5 no código:** barra de abas (Compras, Agenda, Histórico, Perfil); Agenda com calendário que agenda direto no dia; Perfil vira menu com Dados pessoais (aniversário e telefone opcionais). Etapas 0 a 4 no ar. **Rodar a migração `20261203120000_navegacao_e_agenda.sql`** (ver `docs/supabase.md`).
+> **Última atualização:** 3/12/2026 · **V2, etapa 5 no código:** barra de abas (Compras, Agenda, Histórico, Perfil); Agenda com calendário que agenda direto no dia; Perfil vira menu com Dados pessoais (aniversário e telefone opcionais). Etapas 0 a 5 no ar (migração da etapa 5 rodada em 3/12).
 
 ---
 
@@ -245,7 +245,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 3. **Etapa 2, Início e histórico:** pronta no código (Figma 06 V2, 17 e 18). Falta testar no iPhone (segurar o cartão no Safari, excluir sincronizando entre aparelhos).
 4. **Etapa 3, montar e comprar:** pronta no código (Figma 07 V2, 19 e 10 V2). Falta testar no iPhone (arrastar no Safari, rolar os cartões de categoria) e desenhar os vazios provisórios (lista da Montagem, abas, sem sugestões).
 5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
-6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). **Rodar a migração `20261203120000_navegacao_e_agenda.sql`** no Supabase (lembretes, aniversário e telefone; sem ela, nada quebra, só esses dados não sobem). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
+6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). No ar (migração `20261203120000_navegacao_e_agenda.sql` rodada em 3/12). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
 7. **Etapa 6, dashboard por categoria.**
 8. **Etapa 7, push dos lembretes** (os lembretes já ficam salvos).
 9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
