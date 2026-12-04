@@ -42,6 +42,11 @@ export type Purchase = {
   items: Item[];
   createdAt: number;
   updatedAt: number;
+  /**
+   * Conta que criou a compra (vem do Supabase). Ausente ou igual à conta deste aparelho =
+   * compra própria; diferente = compra compartilhada por um parceiro (etapa 8).
+   */
+  ownerId?: string | null;
 };
 
 /** Aparência escolhida em Meu perfil (tela 14c). "system" segue o aparelho. */
@@ -205,6 +210,8 @@ function parsePurchase(raw: Record<string, unknown>, now: number): Purchase | nu
     items,
     createdAt,
     updatedAt: num(raw.updatedAt, createdAt),
+    // Dono da compra compartilhada (etapa 8): sem ele, a compra subiria em nome desta conta.
+    ...(typeof raw.ownerId === 'string' ? { ownerId: raw.ownerId } : {}),
   };
 }
 
@@ -454,6 +461,17 @@ export const actions = {
     // Compras de outra conta que ficaram no aparelho não sobem para esta.
     else setState({ ownerId, purchases: [], dirty: {}, deleted: [] });
   },
+  /**
+   * A compra sai só deste aparelho, sem apagar no Supabase: saiu de uma compra compartilhada
+   * ou perdeu o acesso a ela (o parceiro tirou ou a parceria acabou).
+   */
+  forgetPurchase(id: string) {
+    const purchase = state.purchases.find((p) => p.id === id);
+    if (!purchase) return;
+    const dirty = { ...state.dirty };
+    for (const key of [`p:${id}`, ...purchase.items.map((i) => `i:${i.id}`)] as RecordKey[]) delete dirty[key];
+    setState({ purchases: state.purchases.filter((p) => p.id !== id), dirty });
+  },
   /** O que subiu: limpa as marcas que não mudaram desde o envio. */
   pushed(sent: State['dirty'], deleted: RecordKey[]) {
     const dirty = { ...state.dirty };
@@ -468,6 +486,10 @@ export const actions = {
 
 // ---------------------------------------------------------------------------
 // Leituras.
+
+/** Compra criada por outra conta (compartilhada comigo). */
+export const isSharedWithMe = (p: Purchase, accountId: string | null) =>
+  !!p.ownerId && !!accountId && p.ownerId !== accountId;
 
 /** Em montagem ou comprando: o selo "Em andamento". */
 export const isInProgress = (p: Purchase) => p.status === 'planning' || p.status === 'shopping';

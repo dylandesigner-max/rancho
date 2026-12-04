@@ -8,6 +8,7 @@ import { CartaoDaCompra } from '@/components/compra/cartao-da-compra';
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
 import { usePurchaseOptions } from '@/components/compra/opcoes-da-compra';
 import { Button, EmptyState } from '@/components/onda';
+import { ConvitesRecebidos } from '@/components/parceiros/convites-recebidos';
 import { actions, compareForHome, firstName, useStore } from '@/lib/store';
 import { space, text, useOnda } from '@/theme/onda';
 
@@ -44,6 +45,7 @@ export default function Inicio() {
 
       {recent.length > 0 ? (
         <ScrollView style={styles.flex} contentContainerStyle={styles.list}>
+          <ConvitesRecebidos />
           <View style={styles.listTitle}>
             <Text style={[text.heading.small, styles.flex, { color: color.text.primary }]} accessibilityRole="header">
               Suas compras
@@ -57,13 +59,16 @@ export default function Inicio() {
           ))}
         </ScrollView>
       ) : (
-        <View style={styles.empty}>
-          <EmptyState
-            icon={ShoppingBasket}
-            title="Nenhuma compra ainda"
-            description="Crie uma compra com o seu orçamento e monte a lista antes de sair de casa."
-          />
-        </View>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.emptyScroll}>
+          <ConvitesRecebidos />
+          <View style={styles.empty}>
+            <EmptyState
+              icon={ShoppingBasket}
+              title="Nenhuma compra ainda"
+              description="Crie uma compra com o seu orçamento e monte a lista antes de sair de casa."
+            />
+          </View>
+        </ScrollView>
       )}
 
       <View style={styles.footer}>
@@ -112,7 +117,12 @@ const styles = StyleSheet.create({
   empty: {
     flex: 1,
     justifyContent: 'center',
+  },
+  emptyScroll: {
+    flexGrow: 1,
     paddingHorizontal: space.xl,
+    paddingTop: space['2xl'],
+    gap: space.sm,
   },
   list: {
     paddingHorizontal: space.xl,

@@ -7,6 +7,7 @@ import { Avatar, ListItem } from "@/components/onda";
 import { Grupo } from "@/components/perfil/grupo";
 import { signOut } from "@/lib/auth";
 import { showNotice } from "@/lib/notice";
+import { usePartners } from "@/lib/partners";
 import { usePushStatus, type PushStatus } from "@/lib/push";
 import { goToWelcome } from "@/lib/session";
 import { useStore, type Appearance } from "@/lib/store";
@@ -41,6 +42,14 @@ export default function Perfil() {
   const photoUri = useStore((s) => s.photoUri);
   const appearance = useStore((s) => s.appearance);
   const push = usePushStatus();
+  const partnerCount = usePartners((s) => s.partners.length);
+  const inviteCount = usePartners((s) => s.received.length);
+  const partnersValue =
+    inviteCount > 0
+      ? `${inviteCount} ${inviteCount === 1 ? "convite" : "convites"}`
+      : partnerCount > 0
+        ? `${partnerCount} ${partnerCount === 1 ? "parceiro" : "parceiros"}`
+        : undefined;
 
   return (
       <SafeAreaView
@@ -76,8 +85,12 @@ export default function Perfil() {
               chevron
               onPress={() => router.push("/dados-pessoais")}
             />
-            {/* PROVISÓRIO: a tela Parceiros (com quantos você tem) vem na etapa de Parceiros. */}
-            <ListItem label="Parceiros" value="Em breve" />
+            <ListItem
+              label="Parceiros"
+              value={partnersValue}
+              chevron
+              onPress={() => router.push("/parceiros")}
+            />
             <ListItem label="Forma de entrada" value="E-mail" />
           </Grupo>
 

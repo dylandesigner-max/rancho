@@ -1,6 +1,7 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-import { actions, getState, onPurchasesChanged, parseReminders, type Item, type Purchase, type PurchaseStatus, type RecordKey } from './store';
+import { actions, getState, isSharedWithMe, onPurchasesChanged, parseReminders, type Item, type Purchase, type PurchaseStatus, type RecordKey } from './store';
 import { supabase } from './supabase';
 
 // Compras na nuvem (Supabase fase B, tabelas purchases e purchase_items).
@@ -45,7 +46,8 @@ const ms = (value: string | null) => (value == null ? null : Date.parse(value));
 
 const purchaseToRow = (p: Purchase, ownerId: string): PurchaseRow => ({
   id: p.id,
-  owner_id: ownerId,
+  // Compra compartilhada: o dono continua sendo quem criou.
+  owner_id: p.ownerId ?? ownerId,
   name: p.name,
   budget_cents: p.budgetCents,
   status: p.status,
@@ -96,10 +98,34 @@ const rowToPurchase = (r: PurchaseRow & { purchase_items: ItemRow[] }): Purchase
   items: (r.purchase_items ?? []).map(rowToItem),
   createdAt: ms(r.created_at)!,
   updatedAt: ms(r.updated_at)!,
+  ownerId: r.owner_id,
 });
 
 const idsOf = (keys: RecordKey[], prefix: 'p' | 'i') =>
   keys.filter((k) => k.startsWith(`${prefix}:`)).map((k) => k.slice(2));
+
+const FORBIDDEN = '42501';
+
+/** Envia as linhas. Recusa das regras só é tolerada em compra compartilhada comigo (vai para `lost`). */
+async function upsertTolerant<T extends object>(
+  table: 'purchases' | 'purchase_items',
+  rows: T[],
+  purchaseOf: (row: T) => string,
+  isShared: (purchaseId: string) => boolean,
+  lost: Set<string>,
+) {
+  if (!rows.length) return;
+  const db = supabase!;
+  const { error } = await db.from(table).upsert(rows);
+  if (!error) return;
+  if (error.code !== FORBIDDEN) throw error;
+  for (const row of rows) {
+    const { error: rowError } = await db.from(table).upsert([row]);
+    if (!rowError) continue;
+    if (rowError.code === FORBIDDEN && isShared(purchaseOf(row))) lost.add(purchaseOf(row));
+    else throw rowError;
+  }
+}
 
 /** Sobe as mudanças marcadas. Erro = para tudo e tenta de novo depois. */
 async function push(ownerId: string) {
@@ -117,15 +143,23 @@ async function push(ownerId: string) {
     for (const i of p.items) if (itemIds.has(i.id)) itemRows.push(itemToRow(i, p.id));
   }
 
+  // Compra compartilhada que deixou de ser (o parceiro tirou ou a parceria acabou): as regras
+  // do banco recusam; ela sai deste aparelho e o resto sobe normalmente.
+  const lost = new Set<string>();
+  const isShared = (purchaseId: string) => {
+    const p = purchases.find((x) => x.id === purchaseId);
+    return !!p && isSharedWithMe(p, ownerId);
+  };
+  await upsertTolerant('purchases', purchaseRows, (r) => r.id, isShared, lost);
+  await upsertTolerant(
+    'purchase_items',
+    itemRows.filter((r) => !lost.has(r.purchase_id)),
+    (r) => r.purchase_id,
+    isShared,
+    lost,
+  );
+  for (const id of lost) actions.forgetPurchase(id);
   const db = supabase!;
-  if (purchaseRows.length) {
-    const { error } = await db.from('purchases').upsert(purchaseRows);
-    if (error) throw error;
-  }
-  if (itemRows.length) {
-    const { error } = await db.from('purchase_items').upsert(itemRows);
-    if (error) throw error;
-  }
   const deletedItems = idsOf(sentDeleted, 'i');
   if (deletedItems.length) {
     const { error } = await db.from('purchase_items').delete().in('id', deletedItems);
@@ -221,9 +255,48 @@ export function syncPurchases(): Promise<void> {
 let started = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
+// Avisos de "algo pode ter mudado fora daqui" (tempo real ou voltar ao app): a lista de
+// parceiros e convites (partners.ts) se atualiza junto com as compras.
+const outsideListeners = new Set<() => void>();
+export function onOutsideChange(listener: () => void): () => void {
+  outsideListeners.add(listener);
+  return () => outsideListeners.delete(listener);
+}
+
+let outsideTimer: ReturnType<typeof setTimeout> | null = null;
+function outsideChanged() {
+  if (outsideTimer) clearTimeout(outsideTimer);
+  // Uma mudança costuma vir em vários eventos (compra + itens): junta tudo numa rodada.
+  outsideTimer = setTimeout(() => {
+    void syncPurchases();
+    outsideListeners.forEach((l) => l());
+  }, 300);
+}
+
+// Tempo real (etapa 8): o Supabase avisa quando uma compra, item, convite ou parceria que
+// esta conta pode ver muda em outro aparelho (inclusive no do parceiro, no mercado).
+let channel: RealtimeChannel | null = null;
+function listenRealtime() {
+  if (!supabase || channel) return;
+  channel = supabase.channel('rancho-mudancas');
+  for (const table of ['purchases', 'purchase_items', 'purchase_members', 'partnerships']) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, outsideChanged);
+  }
+  channel.subscribe((status) => {
+    // Reconectou (ex.: voltou o sinal): pode ter perdido avisos no meio tempo.
+    if (status === 'SUBSCRIBED') outsideChanged();
+  });
+}
+function stopRealtime() {
+  if (!supabase || !channel) return;
+  void supabase.removeChannel(channel);
+  channel = null;
+}
+
 /**
  * Liga a sincronização automática: logo depois de cada mudança (com uma pequena
- * espera para juntar várias), ao voltar para o app e quando a internet volta.
+ * espera para juntar várias), ao voltar para o app, quando a internet volta e quando
+ * algo muda em outro aparelho (tempo real).
  */
 export function startPurchaseSync(): void {
   if (!supabase || started) return;
@@ -233,15 +306,19 @@ export function startPurchaseSync(): void {
     timer = setTimeout(() => void syncPurchases(), 1500);
   });
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.addEventListener('online', () => void syncPurchases());
+    window.addEventListener('online', outsideChanged);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void syncPurchases();
+      if (document.visibilityState === 'visible') outsideChanged();
     });
   } else {
     AppState.addEventListener('change', (s) => {
-      if (s === 'active') void syncPurchases();
+      if (s === 'active') outsideChanged();
     });
   }
+  supabase.auth.onAuthStateChange((_event, session) => {
+    // Sem chamadas assíncronas ao Supabase aqui dentro (recomendação da biblioteca).
+    setTimeout(() => (session ? listenRealtime() : stopRealtime()), 0);
+  });
 }
 
 /** Antes de sair da conta: tenta subir o que falta (até 4 s). true = nada ficou para trás. */

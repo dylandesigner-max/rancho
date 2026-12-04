@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { budgetState, PurchaseCard, type BadgeStatus } from '@/components/onda';
 import { scheduleLabel, shortDate } from '@/lib/dates';
 import { formatBRL } from '@/lib/money';
-import { cartItems, isInProgress, spentCents, type Purchase } from '@/lib/store';
+import { sharedWithLabel, usePartners } from '@/lib/partners';
+import { cartItems, isInProgress, spentCents, useStore, type Purchase } from '@/lib/store';
 
 // Uma compra na lista do Início ou do Histórico (Figma: PurchaseCard).
 
@@ -34,11 +35,15 @@ export function openPurchase(p: Purchase) {
 export function CartaoDaCompra({ purchase, onLongPress }: { purchase: Purchase; onLongPress: () => void }) {
   const spent = spentCents(purchase);
   const state = budgetState(purchase.budgetCents, spent);
+  const accountId = useStore((s) => s.ownerId);
+  const people = usePartners((s) => s.people[purchase.id]);
+  // Compra compartilhada (V2 · 8): "Com Ana Souza · …".
+  const shared = sharedWithLabel(people, accountId);
   return (
     <PurchaseCard
       name={purchase.name}
       status={badgeStatus(purchase)}
-      detail={detail(purchase)}
+      detail={shared ? `${shared} · ${detail(purchase)}` : detail(purchase)}
       progress={
         isInProgress(purchase)
           ? {
