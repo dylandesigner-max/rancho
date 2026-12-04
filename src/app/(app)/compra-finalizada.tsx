@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NovaCompraSheet } from '@/components/compra/nova-compra-sheet';
+import { PorCategoria } from '@/components/compra/por-categoria';
 import { Badge, Button, Divider, Gauge, ItemRow, ListItem, TopBar } from '@/components/onda';
 import { checkoutVsApp, closingMessage, controlPercent } from '@/lib/closing';
 import { shortDate } from '@/lib/dates';
@@ -11,7 +12,7 @@ import { formatBRL, subtotal } from '@/lib/money';
 import { actions, cartItems, pendingItems, purchaseById, spentCents, useStore, type Item } from '@/lib/store';
 import { radius, space, text, useOnda } from '@/theme/onda';
 
-// V2 · 18 · Fechamento: gauge (orçamento vs. caixa), valores e a lista. Só leitura.
+// V2 · 18 · Fechamento: gauge (orçamento vs. caixa), valores, por categoria (V2 · 6) e a lista. Só leitura.
 // Aberta logo depois de concluir (fechamento=1), voltar leva ao Início.
 
 const itemsCount = (n: number) => (n === 1 ? '1 item' : `${n} itens`);
@@ -104,6 +105,7 @@ export default function CompraFinalizada() {
                 'Concluída antes do valor do caixa: o fechamento usa a soma do app.'}
           </Text>
         </View>
+        <PorCategoria purchase={purchase} />
         {bought.length > 0 ? <Lista title="Comprados" items={bought} /> : null}
         {left.length > 0 ? <Lista title="Ficaram de fora" items={left} /> : null}
       </ScrollView>

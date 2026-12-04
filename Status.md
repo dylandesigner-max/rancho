@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 3/12/2026 · **V2, etapa 5 no código:** barra de abas (Compras, Agenda, Histórico, Perfil); Agenda com calendário que agenda direto no dia; Perfil vira menu com Dados pessoais (aniversário e telefone opcionais). Etapas 0 a 5 no ar (migração da etapa 5 rodada em 3/12).
+> **Última atualização:** 4/12/2026 · **V2, etapa 6 no código:** dashboard por categoria no Fechamento (barra de fatias + uma linha por categoria com valor, % e comparação com a compra finalizada anterior). Etapas 0 a 5 no ar.
 
 ---
 
@@ -70,6 +70,7 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 5 (V2) | Agendar compra (folha: dia, nome, orçamento, horário, lembretes) | `V2 · 5 · Navegação` → Agendar compra (225:7274, 225:7734) | ✅ | ✅ `src/components/agenda/agendar-compra-sheet.tsx` |
 | 5 (V2) | Perfil (menu: Dados pessoais, Parceiros, Forma de entrada, Aparência…) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/(tabs)/perfil.tsx` (⚠️ Parceiros "Em breve" até a etapa 8; Termos/Privacidade "Em breve") |
 | 5 (V2) | Dados pessoais (foto, nome, e-mail só leitura, aniversário e telefone opcionais) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/dados-pessoais.tsx` |
+| 6 (V2) | Dashboard por categoria (bloco do Fechamento; com e sem compra anterior) | `V2 · 6 · Dashboard por categoria` (231:7672) | ✅ | ✅ `src/components/compra/por-categoria.tsx` + `src/lib/category-spend.ts` |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -130,6 +131,8 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | TabBarItem (Active true/false) | 220:102 | Aba da barra inferior: ícone 24 + rótulo Label/Small. Ativa: ícone `icon/brand` num quadrado 32 (`radius/sm`) em `bg/brand-subtle`, rótulo `text/brand`; inativa em `icon/secondary`/`text/secondary`. Ícones: shopping-basket, calendar-days, receipt-text, circle-user-round. |
 | TabBar | 220:103 | Barra inferior `bg/surface` com contorno de 1 em cima (`border/default`), 4 TabBarItem; soma a área segura de baixo. Altura sem a área segura: 73 (`TAB_BAR_HEIGHT`, usada pelo UpdateBanner nas abas). |
 | CalendarDay (Default, Today, Selected, Outside) | 224:122 | Dia do calendário, círculo 44. Hoje em `text/brand`; selecionado em `bg/brand`; fora do mês em `text/disabled`. Ponto 5 `bg/accent` quando há compra agendada. |
+| CategoryRow (Trend: Up, Down, Neutral) | 230:226 | Linha do dashboard por categoria (mín. 64): imagem 40 (`radius/sm`) em `category/*/bg` com ícone em `category/*/icon`; nome (Label/Large) e "itens · %" (Body/Small); valor (Amount/Small) e comparação (Caption): Up = seta `icon/danger` + `text/danger` (gastou mais), Down = seta `icon/brand` + `text/success` (gastou menos), Neutral = `text/secondary`. Ícones novos arrow-up e arrow-down. |
+| CategoryBar | 230:227 | Barra de 12 com uma fatia por categoria (`category/*/icon`), largura proporcional ao gasto, 2 de respiro, cantos `radius/full`; fatia mínima de 4. |
 
 ## 5. Código
 
@@ -184,6 +187,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 4/12 | **Etapa 6 (Figma aprovado e código): dashboard por categoria** dentro do Fechamento (entre os valores e a lista; aparece também pelo Histórico). Base = **soma do app** (itens no carrinho com preço), nas 9 categorias fixas; percentuais inteiros fecham 100 (maiores restos). Barra de fatias + **todas as categorias com gasto** (designer preferiu não cortar nas 5 maiores). Cada categoria se compara com a **compra finalizada anterior** (a mais recente antes desta com algum preço): **vermelho com seta para cima = gastou mais** (mantido vermelho pelo designer), verde para baixo = menos, "Igual a <mês>" abaixo de R$ 1, "Não teve em <mês>" se a categoria é nova. Sem compra anterior: legenda "Na próxima compra, cada categoria se compara com esta". Sem item com preço: o bloco não aparece. |
 | 3/12 | **Etapa 5 (Figma aprovado e código): navegação.** Novo plano (pedido do designer): 5 navegação · 6 dashboard por categoria · 7 agenda com push · 8 parceiros. **Barra de abas** Compras · Agenda · Histórico · Perfil (ativa com ícone num quadrado `bg/brand-subtle` e contorno em cima, ajustes do designer). **Perfil vira menu**; dados ficam em **Dados pessoais** (foto, nome, e-mail só leitura, aniversário dd/mm e telefone, ambos opcionais; **sem CPF**). **Parceiros mora dentro do menu** (não vira aba). **Agenda com calendário**: setas passam os meses; tocar num dia vazio (de hoje em diante) abre **Agendar compra** nesse dia (nome, orçamento obrigatório, horário, lembretes 2 dias / 1 dia / 1 hora / 30 min, padrão 1 dia + 1 hora); dia com compra mostra os cartões e "Agendar outra compra neste dia". Lembretes ficam salvos (`purchases.reminders`); o **aviso de verdade (push) chega na etapa 7**; até lá, avisos dentro do app. Para a etapa 8: convite por e-mail com resposta genérica ("Se essa pessoa tiver conta…"), convites para compras só entre parceiros. |
 | 3/12 | **Etapa 4 (Figma aprovado e código):** ao concluir, a pessoa digita **quanto deu no caixa** (campo começa vazio; a soma do app aparece como referência; sem valor não conclui). **Fechamento** = tela 18 nova: Gauge orçamento vs. caixa (dentro = 100%; acima = orçamento ÷ caixa, arredondado para baixo, para 99% nunca virar 100%), frase com o que sobrou ou passou, valores (Caixa, Orçamento, Somado no app) e a diferença caixa × app. Cores do gauge: verde 100%, âmbar 80–99%, vermelho < 80%. **Voltar do Fechamento logo depois de concluir leva ao Início** (pedido do designer); aberto pelo histórico, volta para o histórico. Compras finalizadas antes desta etapa usam a soma do app no gauge. |
 | 3/12 | **Etapa 3 (Figma aprovado e código):** **9 categorias fixas** (Hortifrúti, Carnes e ovos, Laticínios e frios, Padaria, Mercearia, Bebidas, Limpeza, Higiene, Outros), cada uma com sugestões; o app **adivinha a categoria pelo nome** e dá para trocar (`src/lib/categories.ts`). Seletor = **cartões com imagem colorida** (fundo pastel, ícone vibrante, cor diferente por categoria), 2 e meio na tela. **Nova compra pergunta o modo**: montar a lista antes (Montagem → "Começar a compra") ou listar enquanto compra (direto no mercado); o último modo fica salvo. No mercado: **tocar no círculo põe no carrinho** com a quantidade e o preço planejados; **arrastar para a esquerda** mostra Carrinho e Remover (no carrinho, só Remover, que volta para Pendentes); soltar no meio deixa aberto, tocar fecha. "Concluir compra" fica **no fim da aba No carrinho**. Sem ação ao arrastar até o fim. |
@@ -246,7 +250,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 4. **Etapa 3, montar e comprar:** pronta no código (Figma 07 V2, 19 e 10 V2). Falta testar no iPhone (arrastar no Safari, rolar os cartões de categoria) e desenhar os vazios provisórios (lista da Montagem, abas, sem sugestões).
 5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
 6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). No ar (migração `20261203120000_navegacao_e_agenda.sql` rodada em 3/12). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
-7. **Etapa 6, dashboard por categoria.**
+7. **Etapa 6, dashboard por categoria:** pronta no código (Figma V2 · 6). Falta testar no iPhone.
 8. **Etapa 7, push dos lembretes** (os lembretes já ficam salvos).
 9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
 
