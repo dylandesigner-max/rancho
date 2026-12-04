@@ -98,6 +98,8 @@ export type InstallInvite = 'ios' | 'prompt' | null;
 const NEVER_KEY = 'rancho/instalar/nao-mostrar';
 let installEvent: InstallPromptEvent | null = null;
 let closedThisOpening = false;
+/** Aberto por um botão ("Como instalar"): aparece em qualquer tela, mesmo depois de "Agora não". */
+let forced = false;
 const inviteListeners = new Set<() => void>();
 const notifyInvite = () => inviteListeners.forEach((l) => l());
 
@@ -130,33 +132,43 @@ if (typeof window !== 'undefined') {
   });
 }
 
-function currentInvite(): InstallInvite {
-  if (typeof window === 'undefined' || closedThisOpening || readNever()) return null;
+function currentInvite(auto: boolean): InstallInvite {
+  if (typeof window === 'undefined') return null;
   const standalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (standalone) return null;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (forced) return ios ? 'ios' : installEvent ? 'prompt' : null;
+  if (!auto || closedThisOpening || readNever()) return null;
   // Só celular e tablet (dedo), não computador.
   if (!window.matchMedia?.('(pointer: coarse)').matches) return null;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios) return 'ios';
   return installEvent ? 'prompt' : null;
 }
 
-export function useInstallInvite(): InstallInvite {
+/** `auto`: pode aparecer sozinho nesta tela (só no Início). Aberto por botão, aparece em qualquer uma. */
+export function useInstallInvite(auto: boolean): InstallInvite {
   return useSyncExternalStore(
     (l) => {
       inviteListeners.add(l);
       return () => inviteListeners.delete(l);
     },
-    currentInvite,
+    () => currentInvite(auto),
     () => null,
   );
+}
+
+/** "Como instalar" (folha e tela de Lembretes): abre o convite agora. */
+export function openInstallInvite(): void {
+  forced = true;
+  notifyInvite();
 }
 
 /** "Entendi", X ou tocar fora: fecha e volta na próxima abertura. */
 export function closeInstallInvite(): void {
   closedThisOpening = true;
+  forced = false;
   notifyInvite();
 }
 

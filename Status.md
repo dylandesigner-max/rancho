@@ -2,7 +2,7 @@
 
 > **Leia este arquivo no início de toda sessão e atualize no fim.** Ele é a memória do projeto: o que existe no Figma e no código, o que foi decidido e o que vem a seguir. Assim uma sessão nova (local ou na nuvem) continua de onde a anterior parou sem refazer descobertas.
 >
-> **Última atualização:** 4/12/2026 · **V2, etapa 6 no código:** dashboard por categoria no Fechamento (barra de fatias + uma linha por categoria com valor, % e comparação com a compra finalizada anterior). Etapas 0 a 5 no ar.
+> **Última atualização:** 4/12/2026 · **V2, etapa 7 no código:** lembretes por push (folha "Quer receber os lembretes?" depois de agendar, tela Perfil → Lembretes, Worker da Cloudflare envia a cada minuto). Falta configurar as chaves (ver [`docs/lembretes.md`](docs/lembretes.md)). Etapas 0 a 6 no ar.
 
 ---
 
@@ -71,6 +71,8 @@ Seções na página **Prototype** do Figma, cada uma com linha Light e Dark (fra
 | 5 (V2) | Perfil (menu: Dados pessoais, Parceiros, Forma de entrada, Aparência…) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/(tabs)/perfil.tsx` (⚠️ Parceiros "Em breve" até a etapa 8; Termos/Privacidade "Em breve") |
 | 5 (V2) | Dados pessoais (foto, nome, e-mail só leitura, aniversário e telefone opcionais) | `V2 · 5 · Navegação` | ✅ | ✅ `src/app/(app)/dados-pessoais.tsx` |
 | 6 (V2) | Dashboard por categoria (bloco do Fechamento; com e sem compra anterior) | `V2 · 6 · Dashboard por categoria` (231:7672) | ✅ | ✅ `src/components/compra/por-categoria.tsx` + `src/lib/category-spend.ts` |
+| 7 (V2) | Ativar lembretes (folha depois de agendar; "Instalar o app" no iPhone pelo Safari) | `V2 · 7 · Lembretes` (235:7979) | ✅ | ✅ `src/components/lembretes/ativar-lembretes-sheet.tsx` (aberta pela Agenda) |
+| 7 (V2) | Lembretes (Perfil → Lembretes: Ativados, Desativados, Bloqueados, Instalar o app) | `V2 · 7 · Lembretes` (235:7979) | ✅ | ✅ `src/app/(app)/lembretes.tsx` + `src/lib/push.web.ts` (⚠️ navegador sem push: texto provisório) |
 
 **Lacunas conhecidas (não estão no plano v2, a desenhar):**
 - ~~Início com compra em andamento~~ → desenhado como 06b (16/10).
@@ -101,7 +103,7 @@ Amostra visual: página **Design System** → frame **"Onda · Foundations"** (2
 | Logo (Full, Mark) | 30:32 | Vetores do Branding; cores = `bg/brand`, `bg/canvas`, `text/primary`. |
 | Button (Primary: Default, Pressed, Disabled, Loading) | 35:11 | Altura 60, face 52 + borda 3D de 8 px (`bg/brand-pressed`). Pressionado afunda 8. |
 | SocialButton (Apple, Google) | 35:23 | Textos oficiais pt-BR. Apple só no iOS; no app final usar botão nativo. |
-| Ícones (Lucide, 24, traço 2) | vários | arrow-left, eye, eye-off, circle-alert, loader-circle, check, mail-check, shopping-basket, clipboard-list, x, minus, plus, chevron-right, camera, refresh-cw. No código: import por arquivo (`lucide-react-native/icons/<nome>`). |
+| Ícones (Lucide, 24, traço 2) | vários | arrow-left, eye, eye-off, circle-alert, loader-circle, check, mail-check, shopping-basket, clipboard-list, x, minus, plus, chevron-right, camera, refresh-cw, bell, bell-off (etapa 7). No código: import por arquivo (`lucide-react-native/icons/<nome>`). |
 | IconButton | 46:25 | Área de toque 44. |
 | TextField (Default, Focus, Filled, Error) | 46:69 | Campo 52, borda 1 (2 em foco/erro). |
 | Checkbox (false, true) | 54:16 | Linha inteira tocável. |
@@ -187,6 +189,7 @@ src/app/+html.tsx      HTML da versão web (metas do iOS, manifesto)
 
 | Data | Decisão |
 |---|---|
+| 4/12 | **Etapa 7 (Figma aprovado e código): lembretes por push.** Envio pelo **Worker da Cloudflare a cada minuto** (cron `* * * * *`), sem serviço novo: `claim_due_reminders()` no Supabase separa e anota os lembretes vencidos (só compras ainda agendadas e no futuro; tolerância de 15 min; remarcar libera de novo) e o Worker cifra e manda (Web Push com VAPID, sem biblioteca). **Permissão pedida ao agendar**: depois da primeira compra agendada com lembrete, folha "Quer receber os lembretes?" (uma vez por aparelho); depois, só em Perfil → Lembretes. **iPhone sem o app instalado**: a folha e a tela mostram "Como instalar" (abre o convite de instalação). Aviso: "<nome> é amanhã" + "Sábado, 9h · orçamento de R$ X. Toque para revisar a lista."; tocar abre a compra. Um aparelho avisa uma conta só; sair da conta apaga a inscrição. Chave secreta do Supabase só como segredo do Worker. |
 | 4/12 | **Etapa 6 (Figma aprovado e código): dashboard por categoria** dentro do Fechamento (entre os valores e a lista; aparece também pelo Histórico). Base = **soma do app** (itens no carrinho com preço), nas 9 categorias fixas; percentuais inteiros fecham 100 (maiores restos). Barra de fatias + **todas as categorias com gasto** (designer preferiu não cortar nas 5 maiores). Cada categoria se compara com a **compra finalizada anterior** (a mais recente antes desta com algum preço): **vermelho com seta para cima = gastou mais** (mantido vermelho pelo designer), verde para baixo = menos, "Igual a <mês>" abaixo de R$ 1, "Não teve em <mês>" se a categoria é nova. Sem compra anterior: legenda "Na próxima compra, cada categoria se compara com esta". Sem item com preço: o bloco não aparece. |
 | 3/12 | **Etapa 5 (Figma aprovado e código): navegação.** Novo plano (pedido do designer): 5 navegação · 6 dashboard por categoria · 7 agenda com push · 8 parceiros. **Barra de abas** Compras · Agenda · Histórico · Perfil (ativa com ícone num quadrado `bg/brand-subtle` e contorno em cima, ajustes do designer). **Perfil vira menu**; dados ficam em **Dados pessoais** (foto, nome, e-mail só leitura, aniversário dd/mm e telefone, ambos opcionais; **sem CPF**). **Parceiros mora dentro do menu** (não vira aba). **Agenda com calendário**: setas passam os meses; tocar num dia vazio (de hoje em diante) abre **Agendar compra** nesse dia (nome, orçamento obrigatório, horário, lembretes 2 dias / 1 dia / 1 hora / 30 min, padrão 1 dia + 1 hora); dia com compra mostra os cartões e "Agendar outra compra neste dia". Lembretes ficam salvos (`purchases.reminders`); o **aviso de verdade (push) chega na etapa 7**; até lá, avisos dentro do app. Para a etapa 8: convite por e-mail com resposta genérica ("Se essa pessoa tiver conta…"), convites para compras só entre parceiros. |
 | 3/12 | **Etapa 4 (Figma aprovado e código):** ao concluir, a pessoa digita **quanto deu no caixa** (campo começa vazio; a soma do app aparece como referência; sem valor não conclui). **Fechamento** = tela 18 nova: Gauge orçamento vs. caixa (dentro = 100%; acima = orçamento ÷ caixa, arredondado para baixo, para 99% nunca virar 100%), frase com o que sobrou ou passou, valores (Caixa, Orçamento, Somado no app) e a diferença caixa × app. Cores do gauge: verde 100%, âmbar 80–99%, vermelho < 80%. **Voltar do Fechamento logo depois de concluir leva ao Início** (pedido do designer); aberto pelo histórico, volta para o histórico. Compras finalizadas antes desta etapa usam a soma do app no gauge. |
@@ -251,7 +254,7 @@ Plano da V2 (aprovado em 3/12; decisões na seção 6):
 5. **Etapa 4, fechamento:** pronta no código (Figma V2 · 13 e V2 · 18 · Fechamento). Falta testar no iPhone.
 6. **Etapa 5, navegação:** pronta no código (Figma V2 · 5 · Navegação). No ar (migração `20261203120000_navegacao_e_agenda.sql` rodada em 3/12). Falta testar no iPhone (barra de abas com a área segura, calendário, folha de agendar). Desenhar a dica da Agenda antes de tocar num dia (provisória). Possível: data na folha Nova compra.
 7. **Etapa 6, dashboard por categoria:** pronta no código (Figma V2 · 6). Falta testar no iPhone.
-8. **Etapa 7, push dos lembretes** (os lembretes já ficam salvos).
+8. **Etapa 7, push dos lembretes:** pronta no código (Figma V2 · 7). Migração `20261204120000_lembretes.sql` rodada em 4/12. Para ligar: gerar as chaves VAPID e cadastrar `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (build), `VAPID_PRIVATE_KEY` e `SUPABASE_SECRET_KEY` (segredos do Worker) na Cloudflare ([`docs/lembretes.md`](docs/lembretes.md)). Falta testar no iPhone instalado. Desenhar o caso "navegador sem push" (provisório).
 9. **Etapa 8, parceiros:** convite por e-mail, tela Parceiros (no menu), convidar para compra agendada, compra compartilhada.
 
 Fora do plano, ainda pendente: ícone do app no Figma; e-mails do Supabase em português (SMTP próprio); login com Google; textos de Termos e Privacidade.

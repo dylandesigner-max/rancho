@@ -1,7 +1,7 @@
 {
   "name": "rancho",
   "compatibility_date": "2026-10-01",
-  // Worker só para o ping diário no Supabase (ver worker/index.js); o site continua estático.
+  // Worker só para tarefas agendadas (ver worker/index.js); o site continua estático.
   "main": "./worker/index.js",
   "assets": {
     "directory": "./dist",
@@ -10,7 +10,14 @@
     "not_found_handling": "single-page-application"
   },
   "triggers": {
-    // Todo dia às 06:17 (UTC). O Supabase gratuito pausa depois de 7 dias sem uso.
-    "crons": ["17 6 * * *"]
+    // A cada minuto: lembretes das compras agendadas (push).
+    // Todo dia às 06:17 (UTC): ping, porque o Supabase gratuito pausa depois de 7 dias sem uso.
+    "crons": ["* * * * *", "17 6 * * *"]
+  },
+  "vars": {
+    // Contato do remetente dos avisos (exigido pelo push): o endereço do app.
+    "VAPID_SUBJECT": "https://rancho.dylan-dsgner.workers.dev"
   }
+  // Segredos (painel da Cloudflare → Settings → Variables and Secrets, nunca aqui):
+  // SUPABASE_SECRET_KEY e VAPID_PRIVATE_KEY. Ver docs/lembretes.md.
 }

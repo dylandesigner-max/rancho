@@ -7,6 +7,7 @@ import { Avatar, ListItem } from "@/components/onda";
 import { Grupo } from "@/components/perfil/grupo";
 import { signOut } from "@/lib/auth";
 import { showNotice } from "@/lib/notice";
+import { usePushStatus, type PushStatus } from "@/lib/push";
 import { goToWelcome } from "@/lib/session";
 import { useStore, type Appearance } from "@/lib/store";
 import { space, text, useOnda } from "@/theme/onda";
@@ -17,6 +18,13 @@ const appearanceLabel: Record<Appearance, string> = {
   system: "Automático",
   light: "Claro",
   dark: "Escuro",
+};
+
+const pushLabel: Record<Exclude<PushStatus, "unsupported">, string> = {
+  on: "Ativados",
+  off: "Desativados",
+  blocked: "Bloqueados",
+  install: "Instalar o app",
 };
 
 // PROVISÓRIO: os textos de Termos e Privacidade ainda não existem.
@@ -32,6 +40,7 @@ export default function Perfil() {
   const userEmail = useStore((s) => s.userEmail);
   const photoUri = useStore((s) => s.photoUri);
   const appearance = useStore((s) => s.appearance);
+  const push = usePushStatus();
 
   return (
       <SafeAreaView
@@ -73,6 +82,14 @@ export default function Perfil() {
           </Grupo>
 
           <Grupo title="Preferências">
+            {push && push !== "unsupported" ? (
+              <ListItem
+                label="Lembretes"
+                value={pushLabel[push]}
+                chevron
+                onPress={() => router.push("/lembretes")}
+              />
+            ) : null}
             <ListItem
               label="Aparência"
               value={appearanceLabel[appearance]}

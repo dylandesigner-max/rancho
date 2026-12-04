@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { fetchProfile, removeAvatar, syncProfile } from './profile';
+import { forgetPushSubscription, syncPushSubscription } from './push';
 import { actions, getState } from './store';
 import { flushPurchases, startPurchaseSync, syncPurchases } from './sync';
 import { supabase } from './supabase';
@@ -152,6 +153,8 @@ export async function updatePassword(password: string): Promise<AuthResult> {
  * Se algo não subiu, as compras ficam no aparelho e sobem quando esta conta entrar de novo.
  */
 export async function signOut(): Promise<void> {
+  // Antes de sair (ainda com a conta): este aparelho para de receber os lembretes dela.
+  await forgetPushSubscription();
   if (simulated) {
     actions.signOut(true);
     return;
@@ -163,6 +166,7 @@ export async function signOut(): Promise<void> {
 
 /** Exclui a conta de verdade (tela 16): foto, perfil e login. Precisa de internet. */
 export async function deleteAccount(): Promise<AuthResult> {
+  await forgetPushSubscription();
   if (!simulated) {
     try {
       const { data } = await supabase!.auth.getUser();
@@ -201,6 +205,7 @@ export async function initAuth(): Promise<void> {
   }
   await syncProfile();
   void syncPurchases();
+  void syncPushSubscription();
 }
 
 /** Texto do erro para mostrar no campo, por motivo. */

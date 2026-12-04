@@ -6,9 +6,12 @@ import { AgendarCompraSheet } from '@/components/agenda/agendar-compra-sheet';
 import { Calendario } from '@/components/agenda/calendario';
 import { CartaoDaCompra } from '@/components/compra/cartao-da-compra';
 import { usePurchaseOptions } from '@/components/compra/opcoes-da-compra';
+import { AtivarLembretesSheet } from '@/components/lembretes/ativar-lembretes-sheet';
 import { CabecalhoDaAba } from '@/components/navegacao/cabecalho-da-aba';
 import { Button } from '@/components/onda';
 import { dayKey, longDayLabel, startOfDay } from '@/lib/calendar';
+import { enablePush, markPushAsked, pushOffer } from '@/lib/push';
+import { openInstallInvite } from '@/lib/pwa';
 import { actions, useStore } from '@/lib/store';
 import { space, text, useOnda } from '@/theme/onda';
 
@@ -23,6 +26,7 @@ export default function Agenda() {
   const [selected, setSelected] = useState<number | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
+  const [offer, setOffer] = useState<'off' | 'install' | null>(null);
   const options = usePurchaseOptions();
 
   const byDay = useMemo(() => {
@@ -99,9 +103,34 @@ export default function Agenda() {
           onSchedule={(name, budgetCents, scheduledAt, reminders) => {
             actions.schedulePurchase(name, budgetCents, scheduledAt, reminders);
             setScheduling(false);
+            // Primeira compra com lembrete: pergunta se quer receber os avisos (uma vez por aparelho).
+            // Espera a folha de agendar fechar antes de abrir a outra.
+            if (reminders.length > 0) {
+              void pushOffer().then((kind) => {
+                if (kind) setTimeout(() => setOffer(kind), 300);
+              });
+            }
           }}
         />
       ) : null}
+      <AtivarLembretesSheet
+        visible={offer != null}
+        kind={offer ?? 'off'}
+        onClose={() => {
+          markPushAsked();
+          setOffer(null);
+        }}
+        onActivate={() => {
+          markPushAsked();
+          setOffer(null);
+          void enablePush();
+        }}
+        onInstall={() => {
+          markPushAsked();
+          setOffer(null);
+          setTimeout(openInstallInvite, 300);
+        }}
+      />
       {options.sheets}
     </SafeAreaView>
   );

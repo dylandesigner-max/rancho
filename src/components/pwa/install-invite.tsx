@@ -16,8 +16,9 @@ const APP_ICON = 75;
 const APP_ICON_RADIUS = 23;
 const APP_ICON_OUTSIDE = 51;
 
-export function InstallInvite() {
-  const invite = useInstallInvite();
+/** `auto`: pode aparecer sozinho (no Início). "Como instalar" abre em qualquer tela. */
+export function InstallInvite({ auto }: { auto: boolean }) {
+  const invite = useInstallInvite(auto);
   const { color } = useOnda();
   const [enter] = useState(() => new Animated.Value(0));
 
